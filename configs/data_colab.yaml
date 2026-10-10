@@ -1,0 +1,23 @@
+# Google Colab overrides for configs/data.yaml.
+# - Archives and processed outputs live on Google Drive (persist across sessions).
+# - Raw images are extracted to the Colab VM's local disk (/content): extracting ~57k
+#   small files onto the Drive FUSE mount is very slow; re-extracting from the Drive
+#   archive at the start of a session takes a few minutes.
+base: data.yaml
+
+paths:
+  raw_dir: /content/data/raw
+  processed_dir: /content/drive/MyDrive/ctfilter/data/processed
+  downloads_dir: /content/drive/MyDrive/ctfilter/data/downloads
+  annotations_root: /content/data/raw/annotations
+  images_root: /content/data/raw/images
+  cache_dir: /content/data/cache            # VM disk; packed to processed_dir as cache_<size>.tar
+  results_dir: /content/drive/MyDrive/ctfilter/results
+
+downloads:
+  - name: annotations
+    url: https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_annotations.tar.gz
+    extract_to: /content/data/raw/annotations
+  - name: images
+    url: https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz
+    extract_to: /content/data/raw/images
