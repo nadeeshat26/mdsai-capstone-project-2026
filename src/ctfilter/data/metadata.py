@@ -9,6 +9,8 @@ Confirmed structure of ``eccv_18_annotation_files/<split>_annotations.json`` (20
 - 16 categories incl. ``empty`` (id 30) and ``car`` (id 33).
 - Every image has >= 1 annotation; some have several.
 - ``width``/``height`` describe the original image, not the downsized CCT20 file.
+  ``bbox`` is ``[x, y, w, h]`` in those original pixels, so ``max_bbox_frac`` (largest box
+  area / image area, clipped to 1) is resolution-independent.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ COLUMNS: list[str] = [
     "categories",
     "n_annotations",
     "n_bboxes",
+    "max_bbox_frac",
     "orig_width",
     "orig_height",
 ]
@@ -55,15 +58,20 @@ def load_split(path: str | Path, split: str) -> pd.DataFrame:
     cats: dict[str, set[str]] = defaultdict(set)
     n_ann: dict[str, int] = defaultdict(int)
     n_box: dict[str, int] = defaultdict(int)
+    box_area: dict[str, float] = defaultdict(float)
     for a in coco["annotations"]:
         iid = a["image_id"]
         cats[iid].add(cat_names[a["category_id"]])
         n_ann[iid] += 1
-        n_box[iid] += int("bbox" in a)
+        if "bbox" in a:
+            n_box[iid] += 1
+            box_area[iid] = max(box_area[iid], float(a["bbox"][2]) * float(a["bbox"][3]))
 
     rows = []
     for im in coco["images"]:
         iid = im["id"]
+        area = (im.get("width") or 0) * (im.get("height") or 0)
+        frac = min(box_area[iid] / area, 1.0) if iid in box_area and area else None
         rows.append(
             {
                 "image_id": iid,
@@ -77,6 +85,7 @@ def load_split(path: str | Path, split: str) -> pd.DataFrame:
                 "categories": sorted(cats.get(iid, set())),
                 "n_annotations": n_ann.get(iid, 0),
                 "n_bboxes": n_box.get(iid, 0),
+                "max_bbox_frac": frac,
                 "orig_width": im.get("width"),
                 "orig_height": im.get("height"),
             }
@@ -85,6 +94,7 @@ def load_split(path: str | Path, split: str) -> pd.DataFrame:
     df["datetime"] = pd.to_datetime(df["datetime"], format="%Y-%m-%d %H:%M:%S", errors="coerce")
     df["seq_num_frames"] = df["seq_num_frames"].astype("Int64")
     df["frame_num"] = df["frame_num"].astype("Int64")
+    df["max_bbox_frac"] = df["max_bbox_frac"].astype(float)
     return df
 
 
