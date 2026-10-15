@@ -1,0 +1,7 @@
+# Colab install: use Colab's preinstalled scientific stack (numpy, pandas, pyarrow,
+# scikit-learn, scikit-image, opencv, matplotlib, torch/torchvision, PyYAML, requests,
+# tqdm, pytest). Pinning older versions forces source builds on Colab's newer Python.
+# Only packages Colab lacks are installed here. Exact versions used are recorded per run
+# (ctfilter.utils.hardware.library_versions).
+onnx
+onnxruntime
