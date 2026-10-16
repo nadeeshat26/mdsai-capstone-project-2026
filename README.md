@@ -31,8 +31,30 @@ pytest
 Python 3.10–3.12 supported. On Google Colab use `requirements-colab.txt` (keeps Colab's CUDA torch).
 
 ## Where things run
-- **Local CPU:** data preparation, EDA, HOG baseline, motion features, fusion, quantisation, latency benchmarks, CLI, dashboard.
-- **Google Colab (T4):** CNN training only, via `notebooks/colab_train.ipynb`, which calls the same `scripts/` entry points.
+- **Google Colab:** data download, preparation and EDA (via `notebooks/colab_runner.ipynb`), and CNN training.
+  Colab runs the same `scripts/` entry points from a zipped copy of the code; processed data and results live on
+  Google Drive (see `docs/decisions.md`).
+- **Local CPU:** development and tests; later the HOG baseline, fusion, quantisation, latency benchmarks, CLI and dashboard.
+
+## Data and EDA findings
+CCT20: 57,864 images from 20 cameras. Bursts come from `seq_id`; IR night frames are tagged by near-identical
+colour channels. Full analysis: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb), figures in
+[`results/figures/`](results/figures/).
+
+- **Empty frames are the minority** (6.9% overall; 3.3% of train after re-splitting `cis_val`, because the
+  official train split has no empties). Class weighting must up-weight *empty*.
+  ([figure](results/figures/eda_class_balance_split.png))
+- **Empty share varies 1.6%–22.2% by camera**, so a model can learn the camera instead of the animal; unseen
+  (trans) locations are essential. ([figure](results/figures/eda_class_balance_location.png))
+- **Night is a shortcut risk:** 65% of non-empty frames are IR night vs 39% of empties.
+  ([figure](results/figures/eda_daynight_by_class.png))
+- **Animals are small:** the median box covers 2.6% of the frame; 9.9% cover under 1% (about 10×10 px at 96 px).
+  ([figure](results/figures/eda_bbox_size.png))
+- **Bursts:** mostly 3 frames; 9.2% of images are single-frame bursts (no motion signal); only 2 bursts mix
+  empty and animal frames. ([figure](results/figures/eda_burst_length.png))
+- **Sharpness tracks lighting, not class:** within the same lighting, empty and non-empty frames are equally
+  sharp; the blurriest well-lit frames show fogged lenses and headlight haze.
+  ([figure](results/figures/eda_blur.png))
 
 ## Repository layout
 ```
