@@ -21,8 +21,9 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
-    """Load a YAML config. A top-level ``base:`` key (path relative to this file)
-    names a parent config that is loaded first and deep-merged underneath."""
+    """Load a YAML config. A top-level ``base:`` key (path relative to this file, or a list
+    of paths) names parent configs that are loaded first and deep-merged underneath, in
+    order (later bases win, the file itself wins over all bases)."""
     path = Path(path)
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
@@ -30,7 +31,10 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ValueError(f"Config {path} must be a YAML mapping, got {type(cfg).__name__}")
     base = cfg.pop("base", None)
     if base:
-        cfg = deep_merge(load_config(path.parent / base), cfg)
+        merged: dict[str, Any] = {}
+        for b in [base] if isinstance(base, str) else base:
+            merged = deep_merge(merged, load_config(path.parent / b))
+        cfg = deep_merge(merged, cfg)
     return cfg
 
 

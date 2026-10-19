@@ -34,5 +34,9 @@ extend-exclude = ["notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
 
+[tool.ruff.lint.pep8-naming]
+# ML conventions: X = feature matrix, C = inverse regularisation strength
+ignore-names = ["X", "X_*", "C"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["N802", "N806"]
