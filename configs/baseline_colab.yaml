@@ -1,0 +1,2 @@
+# Colab: baseline settings + Colab paths (data_colab.yaml is merged last, so its paths win).
+base: [baseline.yaml, data_colab.yaml]

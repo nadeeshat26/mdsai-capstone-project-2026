@@ -1,0 +1,27 @@
+# HOG + logistic-regression baseline (Step 4). Local paths; see baseline_colab.yaml for Colab.
+base: data.yaml
+
+run_name: baseline_hog
+seed: 42
+
+splits:
+  train: train                  # fit
+  threshold: cis_val            # C and the 95%-recall threshold are chosen here only
+  evaluate: [cis_val, trans_val]  # test splits are used once, in Step 9
+
+hog:
+  image_size: 96                # reads <cache_dir>/img96
+  orientations: 9
+  pixels_per_cell: 8
+  cells_per_block: 2
+  block_norm: L2-Hys
+  workers: null                 # null = all CPU cores
+
+baseline:
+  c_grid: [0.00001, 0.0001, 0.001, 0.01, 0.1, 1.0]  # extended down: first run picked the old edge (0.001)
+  max_iter: 2000
+
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000                  # burst-level bootstrap replicates
+  flash_cams: ["120", "0"]      # colour-flash night cameras (sensitivity check, decisions.md)
