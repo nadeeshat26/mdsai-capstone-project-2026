@@ -56,7 +56,21 @@ colour channels. Full analysis: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipyn
   sharp; the blurriest well-lit frames show fogged lenses and headlight haze.
   ([figure](results/figures/eda_blur.png))
 
-## Repository layout
+## Validation results
+Threshold and hyperparameters are chosen on `cis_val` (seen cameras) and applied unchanged to
+`trans_val` (unseen cameras); test sets are untouched until the final evaluation. "Empty removed"
+is the share of empty frames discarded while keeping ≥ 95% of non-empty frames on `cis_val`;
+brackets are 95% bootstrap CIs resampled by burst. Full table: [`results/results_table.csv`](results/results_table.csv).
+
+| Model | Split | Recall (non-empty kept) | Empty removed | PR-AUC (empty) |
+|---|---|---|---|---|
+| HOG + logistic regression | cis_val (seen) | 0.950 | 0.290 [0.235, 0.350] | 0.597 |
+| HOG + logistic regression | trans_val (unseen) | 0.917 | 0.361 [0.189, 0.544] | 0.134 |
+
+At unseen cameras the fixed threshold keeps only 91.7% of animals, and at IR night there the
+baseline removes none of the 12 empty frames. Details: [`results/baseline_hog/`](results/baseline_hog/).
+
+
 ```
 configs/        YAML configs (no hard-coded paths)
 src/ctfilter/   package: data, features, models, evaluation, utils, cli

@@ -1,0 +1,7 @@
+C,empty_removed_at_recall,pr_auc_empty,pr_auc,fit_seconds,n_iter,converged,selected
+1e-05,0.2837,0.589,0.8677,5.16,19,True,False
+0.0001,0.2897,0.5973,0.867,5.63,36,True,True
+0.001,0.2636,0.5655,0.8483,12.71,88,True,False
+0.01,0.2535,0.543,0.8283,12.72,95,True,False
+0.1,0.2515,0.5349,0.8193,33.11,206,True,False
+1,0.2394,0.5303,0.8234,26.38,171,True,False

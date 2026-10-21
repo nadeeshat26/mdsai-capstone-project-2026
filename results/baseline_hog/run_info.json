@@ -1,0 +1,52 @@
+{
+  "run_name": "baseline_hog",
+  "seed": 42,
+  "code_version": {
+    "git_commit": "de5597defb93e7f94dfc442188d46aadd18356cc",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cpu",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cpu",
+    "torch_threads": 1,
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cpu",
+      "torchvision": "0.29.1+cpu",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "n_images": {
+    "train": 15296,
+    "cis_val": 1741,
+    "trans_val": 1725
+  },
+  "hog_length": 4356,
+  "best_C": 0.0001,
+  "threshold": -0.7452231452896916,
+  "threshold_split": "cis_val",
+  "target_recall": 0.95,
+  "n_boot": 1000,
+  "train_pr_auc_empty": 0.49751655795966243,
+  "seconds": {
+    "features": 1.2,
+    "total": 112.8
+  }
+}

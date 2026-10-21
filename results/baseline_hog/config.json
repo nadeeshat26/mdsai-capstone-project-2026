@@ -1,0 +1,93 @@
+{
+  "paths": {
+    "raw_dir": "/content/data/raw",
+    "processed_dir": "/content/drive/MyDrive/ctfilter/data/processed",
+    "downloads_dir": "/content/drive/MyDrive/ctfilter/data/downloads",
+    "annotations_root": "/content/data/raw/annotations",
+    "images_root": "/content/data/raw/images",
+    "cache_dir": "/content/data/cache",
+    "results_dir": "/content/drive/MyDrive/ctfilter/results"
+  },
+  "downloads": [
+    {
+      "name": "annotations",
+      "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_annotations.tar.gz",
+      "extract_to": "/content/data/raw/annotations"
+    },
+    {
+      "name": "images",
+      "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz",
+      "extract_to": "/content/data/raw/images"
+    }
+  ],
+  "expected_split_sizes": {
+    "train": 13553,
+    "cis_val": 3484,
+    "trans_val": 1725,
+    "cis_test": 15827,
+    "trans_test": 23275
+  },
+  "resplit": {
+    "cis_val_train_frac": 0.5,
+    "seed": 42
+  },
+  "labels": {
+    "empty_category": "empty",
+    "vehicle_categories": [
+      "car"
+    ]
+  },
+  "bursts": {
+    "gap_seconds": 3.0
+  },
+  "cache": {
+    "sizes": [
+      224,
+      96
+    ],
+    "jpeg_quality": 95,
+    "stat_size": 96,
+    "workers": null
+  },
+  "daynight": {
+    "threshold": 2.0,
+    "lowlight_brightness": 60.0
+  },
+  "run_name": "baseline_hog",
+  "seed": 42,
+  "splits": {
+    "train": "train",
+    "threshold": "cis_val",
+    "evaluate": [
+      "cis_val",
+      "trans_val"
+    ]
+  },
+  "hog": {
+    "image_size": 96,
+    "orientations": 9,
+    "pixels_per_cell": 8,
+    "cells_per_block": 2,
+    "block_norm": "L2-Hys",
+    "workers": null
+  },
+  "baseline": {
+    "c_grid": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "max_iter": 2000
+  },
+  "evaluation": {
+    "target_recall": 0.95,
+    "n_boot": 1000,
+    "flash_cams": [
+      "120",
+      "0"
+    ]
+  }
+}
