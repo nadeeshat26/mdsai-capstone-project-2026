@@ -1,0 +1,2 @@
+# Colab: resnet50 settings + Colab paths (data_colab.yaml merged last, so its paths win).
+base: [resnet50.yaml, data_colab.yaml]

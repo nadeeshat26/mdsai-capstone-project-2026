@@ -1,0 +1,9 @@
+# ResNet-50, full fine-tuning.
+base: cnn_base.yaml
+run_name: resnet50_ft
+model:
+  arch: resnet50
+  pretrained: true
+  freeze_backbone: false
+train:
+  lr: 3.0e-4

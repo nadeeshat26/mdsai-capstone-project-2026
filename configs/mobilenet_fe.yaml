@@ -1,0 +1,9 @@
+# MobileNetV3-Small, feature extraction: ImageNet backbone frozen, only the classifier trains.
+base: cnn_base.yaml
+run_name: mobilenet_fe
+model:
+  arch: mobilenet_v3_small
+  pretrained: true
+  freeze_backbone: true
+train:
+  lr: 1.0e-3

@@ -1,0 +1,32 @@
+# Shared settings for every CNN run (Step 5): same data, seed and epoch budget for all models.
+base: data.yaml
+
+seed: 42
+image_size: 224                 # reads <cache_dir>/img224 (letterbox cache)
+
+splits:
+  train: train                  # fit
+  threshold: cis_val            # early stopping + 95%-recall threshold
+  evaluate: [cis_val, trans_val]  # test splits are used once, in Step 9
+
+train:
+  epochs: 20                    # fixed budget (max epochs) shared by all models
+  patience: 5                   # early stopping on cis_val PR-AUC (empty positive)
+  batch_size: 64
+  eval_batch_size: 256
+  lr: 3.0e-4                    # overridden per run
+  weight_decay: 0.01            # AdamW; not applied to biases / norm parameters
+  warmup_epochs: 1              # linear warm-up, then cosine decay to 0
+  num_workers: 2                # Colab has 2 CPU cores
+  amp: true                     # float16 mixed precision on CUDA only
+
+augment:                        # mild: animals are small (median box 2.6% of frame)
+  crop_scale: [0.7, 1.0]        # RandomResizedCrop area range
+  hflip: 0.5
+  brightness: 0.2
+  contrast: 0.2
+
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000
+  flash_cams: ["120", "0"]

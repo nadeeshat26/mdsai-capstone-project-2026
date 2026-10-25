@@ -1,0 +1,9 @@
+# MobileNetV3-Small, full fine-tuning.
+base: cnn_base.yaml
+run_name: mobilenet_ft
+model:
+  arch: mobilenet_v3_small
+  pretrained: true
+  freeze_backbone: false
+train:
+  lr: 3.0e-4
