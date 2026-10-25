@@ -1,3 +1,9 @@
 model,split,location_type,threshold_from,threshold,recall,recall_lo,recall_hi,empty_removed,empty_removed_lo,empty_removed_hi,precision,pr_auc,pr_auc_empty,empty_removed_oracle,empty_removed_oracle_lo,empty_removed_oracle_hi,n,n_empty
 baseline_hog,cis_val,seen,cis_val,-0.7452,0.9502,0.9309,0.9687,0.2897,0.2346,0.3500,0.7700,0.8670,0.5973,0.2897,0.2187,0.3735,1741,497
 baseline_hog,trans_val,unseen,cis_val,-0.7452,0.9171,0.8972,0.9366,0.3607,0.1886,0.5435,0.9751,0.9736,0.1342,0.2787,0.1250,0.4565,1725,61
+mobilenet_fe,cis_val,seen,cis_val,-0.9708,0.9502,0.9299,0.9694,0.4185,0.3502,0.4925,0.8035,0.9088,0.6736,0.4185,0.3380,0.5036,1741,497
+mobilenet_fe,trans_val,unseen,cis_val,-0.9708,0.9718,0.9589,0.9826,0.3279,0.1875,0.5143,0.9753,0.9914,0.4247,0.5246,0.3214,0.7174,1725,61
+mobilenet_ft,cis_val,seen,cis_val,-1.6972,0.9502,0.9325,0.9683,0.4044,0.3346,0.4694,0.7997,0.9182,0.7047,0.4044,0.3072,0.4804,1741,497
+mobilenet_ft,trans_val,unseen,cis_val,-1.6972,0.9796,0.9685,0.9892,0.3115,0.1538,0.4920,0.9749,0.9877,0.2404,0.3279,0.1746,0.5153,1725,61
+resnet50_ft,cis_val,seen,cis_val,-1.4228,0.9502,0.9301,0.9685,0.4165,0.3511,0.4819,0.8030,0.9372,0.7349,0.4165,0.3302,0.5205,1741,497
+resnet50_ft,trans_val,unseen,cis_val,-1.4228,0.9189,0.8983,0.9375,0.5246,0.3454,0.7059,0.9814,0.9865,0.2547,0.4426,0.2759,0.6155,1725,61

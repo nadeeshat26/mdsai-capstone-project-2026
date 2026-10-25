@@ -66,9 +66,28 @@ brackets are 95% bootstrap CIs resampled by burst. Full table: [`results/results
 |---|---|---|---|---|
 | HOG + logistic regression | cis_val (seen) | 0.950 | 0.290 [0.235, 0.350] | 0.597 |
 | HOG + logistic regression | trans_val (unseen) | 0.917 | 0.361 [0.189, 0.544] | 0.134 |
+| MobileNetV3-Small, frozen backbone | cis_val (seen) | 0.950 | 0.419 [0.350, 0.493] | 0.674 |
+| MobileNetV3-Small, frozen backbone | trans_val (unseen) | 0.972 | 0.328 [0.188, 0.514] | 0.425 |
+| MobileNetV3-Small, fine-tuned | cis_val (seen) | 0.950 | 0.404 [0.335, 0.469] | 0.705 |
+| MobileNetV3-Small, fine-tuned | trans_val (unseen) | 0.980 | 0.311 [0.154, 0.492] | 0.240 |
+| ResNet-50, fine-tuned | cis_val (seen) | 0.950 | 0.417 [0.351, 0.482] | 0.735 |
+| ResNet-50, fine-tuned | trans_val (unseen) | 0.919 | 0.525 [0.345, 0.706] | 0.255 |
 
-At unseen cameras the fixed threshold keeps only 91.7% of animals, and at IR night there the
-baseline removes none of the 12 empty frames. Details: [`results/baseline_hog/`](results/baseline_hog/).
+- **Seen cameras:** all three CNNs remove 12–13 percentage points more empty frames than HOG
+  at the same 95% recall (paired burst-bootstrap differences exclude zero, e.g. MobileNet frozen
+  +0.129 [0.082, 0.182]).
+- **Unseen cameras:** no model is significantly better than HOG (only 61 empty frames).
+  ResNet-50's higher empty-removed share comes with recall falling to 0.919 (0.837 on colour
+  frames), so the threshold does not transfer; the MobileNets keep 97–98% of animals. The frozen
+  MobileNet ranks unseen-camera frames best (PR-AUC empty 0.425 vs 0.13–0.25).
+- **Night at unseen cameras:** HOG, MobileNet frozen and ResNet-50 remove 0 of 12 IR-night empty
+  frames; MobileNet fine-tuned removes 3.
+- `cis_val` is used for early stopping/C, threshold and reporting, so its numbers are optimistic
+  for every model; the test sets (final step) give unbiased estimates.
+
+Details: [`results/baseline_hog/`](results/baseline_hog/), [`results/mobilenet_fe/`](results/mobilenet_fe/),
+[`results/mobilenet_ft/`](results/mobilenet_ft/), [`results/resnet50_ft/`](results/resnet50_ft/);
+training curves in `results/figures/cnn_*_history.png`.
 
 
 ```
