@@ -10,6 +10,7 @@ the cache lives on the VM disk and is packed into one tar per size on Drive.
 
 from __future__ import annotations
 
+import io
 import os
 import tarfile
 from collections.abc import Sequence
@@ -46,6 +47,37 @@ def letterbox(
     return canvas, (left, top, left + nw, top + nh)
 
 
+def open_rgb(path: str | Path, draft_size: int) -> tuple[Image.Image, tuple[int, int]]:
+    """Decode ``path`` to RGB the way the cache does: JPEG ``draft`` (fast DCT downscale to at
+    least ``draft_size`` px per side) then ``convert("RGB")``. Returns the image and the original
+    ``(width, height)``. No EXIF rotation (camera-trap frames are stored upright)."""
+    with Image.open(path) as im:
+        size = im.size  # before draft() shrinks it
+        im.draft("RGB", (draft_size, draft_size))
+        return im.convert("RGB"), size
+
+
+def jpeg_roundtrip(img: Image.Image, quality: int) -> Image.Image:
+    """Encode/decode ``img`` as JPEG in memory (reproduces the artefacts of the disk cache)."""
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=quality)
+    buf.seek(0)
+    with Image.open(buf) as im:
+        return im.convert("RGB")
+
+
+def model_input(
+    path: str | Path, size: int, cache_sizes: Sequence[int], jpeg_quality: int
+) -> np.ndarray:
+    """``(size, size, 3)`` uint8 array of an original image, identical to what training read
+    from the ``img<size>`` cache built with ``cache_sizes`` / ``jpeg_quality``: same draft
+    size, letterbox and JPEG re-encoding. Used by the batch filter so that its scores are on
+    the same scale as the validation scores the threshold was chosen on."""
+    rgb, _ = open_rgb(path, max(cache_sizes) * 2)
+    boxed, _ = letterbox(rgb, size)
+    return np.array(jpeg_roundtrip(boxed, jpeg_quality))  # writable copy
+
+
 def process_image(
     file_name: str,
     src_dir: str,
@@ -61,10 +93,9 @@ def process_image(
     """
     rec: dict[str, Any] = {"file_name": file_name}
     try:
-        with Image.open(Path(src_dir) / file_name) as im:
-            rec["img_width"], rec["img_height"] = im.size  # before draft() shrinks it
-            im.draft("RGB", (max(sizes) * 2, max(sizes) * 2))  # fast JPEG downscale on decode
-            rgb = im.convert("RGB")
+        rgb, (rec["img_width"], rec["img_height"]) = open_rgb(
+            Path(src_dir) / file_name, max(sizes) * 2
+        )
         for s in sorted(set(sizes) | {stat_size}):
             boxed, box = letterbox(rgb, s)
             if s in sizes:
