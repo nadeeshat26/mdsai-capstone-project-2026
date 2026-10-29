@@ -1,0 +1,12 @@
+# Paired model comparison on validation scores (reads <results_dir>/<model>/scores.parquet).
+# Runs locally in a few minutes; no images or GPU needed.
+base: data.yaml
+
+seed: 42
+models: [baseline_hog, mobilenet_fe, mobilenet_ft, resnet50_ft]   # each is compared with every earlier one
+threshold_split: cis_val          # each model's own 95%-recall threshold, chosen here
+evaluate: [cis_val, trans_val]    # test splits are refused (final evaluation only)
+groups: [all, colour, ir_night]
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000
