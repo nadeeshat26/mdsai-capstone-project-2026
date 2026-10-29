@@ -15,6 +15,9 @@ dependencies = [
     "pyyaml",
 ]
 
+[project.scripts]
+ctfilter = "ctfilter.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
 
