@@ -34,7 +34,8 @@ Python 3.10–3.12 supported. On Google Colab use `requirements-colab.txt` (keep
 - **Google Colab:** data download, preparation and EDA (via `notebooks/colab_runner.ipynb`), and CNN training.
   Colab runs the same `scripts/` entry points from a zipped copy of the code; processed data and results live on
   Google Drive (see `docs/decisions.md`).
-- **Local CPU:** development and tests; later the HOG baseline, fusion, quantisation, latency benchmarks, CLI and dashboard.
+- **Local CPU:** development and tests, model comparison (`scripts/compare_models.py`), the batch filter;
+  later fusion, quantisation, latency benchmarks and the dashboard.
 
 ## Data and EDA findings
 CCT20: 57,864 images from 20 cameras. Bursts come from `seq_id`; IR night frames are tagged by near-identical
@@ -73,15 +74,23 @@ brackets are 95% bootstrap CIs resampled by burst. Full table: [`results/results
 | ResNet-50, fine-tuned | cis_val (seen) | 0.950 | 0.417 [0.351, 0.482] | 0.735 |
 | ResNet-50, fine-tuned | trans_val (unseen) | 0.919 | 0.525 [0.345, 0.706] | 0.255 |
 
-- **Seen cameras:** all three CNNs remove 12–13 percentage points more empty frames than HOG
-  at the same 95% recall (paired burst-bootstrap differences exclude zero, e.g. MobileNet frozen
-  +0.129 [0.082, 0.182]).
-- **Unseen cameras:** no model is significantly better than HOG (only 61 empty frames).
-  ResNet-50's higher empty-removed share comes with recall falling to 0.919 (0.837 on colour
-  frames), so the threshold does not transfer; the MobileNets keep 97–98% of animals. The frozen
-  MobileNet ranks unseen-camera frames best (PR-AUC empty 0.425 vs 0.13–0.25).
-- **Night at unseen cameras:** HOG, MobileNet frozen and ResNet-50 remove 0 of 12 IR-night empty
-  frames; MobileNet fine-tuned removes 3.
+Differences below are paired burst-bootstrap 95% CIs of model minus HOG (same resamples for both
+models, each at its own threshold), from [`results/comparisons.csv`](results/comparisons.csv)
+(`python scripts/compare_models.py --config configs/compare.yaml`).
+
+- **Seen cameras:** all three CNNs remove 12–13 percentage points more empty frames than HOG at
+  the same 95% recall (e.g. MobileNet frozen +0.129 [0.078, 0.180]); the three CNNs are not
+  significantly different from each other on this metric.
+- **Unseen cameras:** at the threshold carried over from `cis_val`, the MobileNets keep
+  significantly more animals than HOG (recall +0.055 [0.032, 0.079] frozen, +0.062 [0.042, 0.085]
+  fine-tuned) while removing a similar share of empties (differences not significant, 61 empties).
+  ResNet-50 removes more empties (0.525) but keeps 5–6 pp fewer animals than the MobileNets
+  (recall 0.919; 0.837 on colour frames). The frozen MobileNet ranks unseen-camera frames best
+  (PR-AUC empty 0.425 vs HOG 0.134, +0.290 [0.105, 0.465]).
+- **Night (IR):** on seen cameras fine-tuning helps at night (empty removed +0.110 [0.038, 0.187]
+  fine-tuned MobileNet, +0.082 ResNet-50 vs HOG) but the frozen ImageNet backbone does not
+  (+0.004 [−0.041, 0.044]); its gain is all in colour frames (+0.250). At unseen cameras only 12
+  IR-night empties exist: HOG, MobileNet frozen and ResNet-50 remove none, MobileNet fine-tuned 3.
 - `cis_val` is used for early stopping/C, threshold and reporting, so its numbers are optimistic
   for every model; the test sets (final step) give unbiased estimates.
 
@@ -89,6 +98,33 @@ Details: [`results/baseline_hog/`](results/baseline_hog/), [`results/mobilenet_f
 [`results/mobilenet_ft/`](results/mobilenet_ft/), [`results/resnet50_ft/`](results/resnet50_ft/);
 training curves in `results/figures/cnn_*_history.png`.
 
+## Batch filter
+Sort a folder of images into `keep/` and `discard/` with a trained model (CPU by default):
+
+```bash
+ctfilter filter --input path/to/images --output path/to/filtered --model results/mobilenet_fe
+```
+
+- `--model` is a training run folder; the architecture, image size and preprocessing come from
+  its `config.json`, the weights from `checkpoints/best.pt` (git-ignored: copy it from Drive
+  `MyDrive/ctfilter/results/<run>/checkpoints/`), and the threshold from `run_info.json`.
+  `--threshold <logit>` overrides it (lower = keep more).
+- Images are **copied** (input untouched), keeping sub-folder paths. `decisions.csv` lists
+  `file, score, decision`; `filter_info.json` records model, threshold and counts. Unreadable
+  files get decision `error` and go to `keep/`. Re-running into the same folder needs `--force`.
+- Preprocessing repeats the training cache exactly (`data.cache.model_input`), so scores match
+  the validation scores the threshold was chosen on; `scripts/check_filter.py` verifies this on
+  original validation images (Colab cell 6a): on 261 `trans_val` images (all 61 empties + 200
+  animals) the largest score difference was 5.9e-05 (GPU training vs CPU filter) and no
+  keep/discard decision changed, for all three CNNs.
+- A small demo folder (40 animals + 20 empties from unseen cameras, with `labels.csv`) is made
+  by `scripts/make_sample.py` (Colab cell 6b) and goes in `data/sample/` (git-ignored).
+  With `results/mobilenet_fe` it keeps all 40 animals and discards 8 of the 20 empties
+  (none of the 4 IR-night empties), in 5.7 s on a laptop CPU.
+
+Pipeline diagram: [`docs/architecture.md`](docs/architecture.md).
+
+## Repository layout
 
 ```
 configs/        YAML configs (no hard-coded paths)
