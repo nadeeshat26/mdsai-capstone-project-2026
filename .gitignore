@@ -19,6 +19,8 @@ venv/
 # Data (large; never commit)
 data/raw/*
 data/processed/*
+data/sample/
+data/sample_out/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
