@@ -21,6 +21,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from ctfilter.data.cache import content_box  # noqa: E402
+
 # Reference palette (dataviz skill): categorical slots 1-3, text and surface tokens.
 NON_EMPTY = "#2a78d6"  # slot 1 blue
 EMPTY = "#eb6834"  # slot 2 orange
@@ -321,12 +323,7 @@ def plot_bbox_size(df: pd.DataFrame, out_dir: Path) -> tuple[Path, dict]:
 # ---------------------------------------------------------------- blur
 
 
-def _content_box(w: int, h: int, size: int) -> tuple[int, int, int, int]:
-    """Content region of a letterboxed ``size`` image for an original ``w x h``."""
-    scale = size / max(w, h)
-    nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
-    left, top = (size - nw) // 2, (size - nh) // 2
-    return left, top, left + nw, top + nh
+_content_box = content_box  # kept for existing callers/tests
 
 
 def laplacian_variance(path: str, w: int, h: int, size: int) -> float:

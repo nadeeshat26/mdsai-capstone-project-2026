@@ -30,6 +30,15 @@ from ctfilter.utils.logging import get_logger
 log = get_logger(__name__)
 
 
+def content_box(w: int, h: int, size: int) -> tuple[int, int, int, int]:
+    """Content region ``(left, top, right, bottom)`` of a ``size`` letterbox of a ``w x h`` image
+    (same arithmetic as :func:`letterbox`)."""
+    scale = size / max(w, h)
+    nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
+    left, top = (size - nw) // 2, (size - nh) // 2
+    return left, top, left + nw, top + nh
+
+
 def letterbox(
     img: Image.Image, size: int, fill: int = 0
 ) -> tuple[Image.Image, tuple[int, int, int, int]]:
@@ -37,14 +46,11 @@ def letterbox(
 
     Returns the padded image and the content box ``(left, top, right, bottom)``.
     """
-    w, h = img.size
-    scale = size / max(w, h)
-    nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
-    resized = img.resize((nw, nh), Image.BILINEAR, reducing_gap=3.0)
+    left, top, right, bottom = content_box(*img.size, size)
+    resized = img.resize((right - left, bottom - top), Image.BILINEAR, reducing_gap=3.0)
     canvas = Image.new("RGB", (size, size), (fill, fill, fill))
-    left, top = (size - nw) // 2, (size - nh) // 2
     canvas.paste(resized, (left, top))
-    return canvas, (left, top, left + nw, top + nh)
+    return canvas, (left, top, right, bottom)
 
 
 def open_rgb(path: str | Path, draft_size: int) -> tuple[Image.Image, tuple[int, int]]:
