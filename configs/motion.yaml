@@ -1,0 +1,22 @@
+# Motion features (Step 7). Parameters fixed before looking at validation results; checked
+# only visually on train bursts (results/figures/motion_train_examples.png). Revised once after
+# that check (see docs/decisions.md): fixed target brightness + overlay strips excluded.
+base: data.yaml
+
+seed: 42
+image_size: 224                 # reads <cache_dir>/img224 (same resolution as the CNN)
+splits: [cis_val, trans_val]    # test splits only with --allow-test (Step 9)
+motion:
+  blur_sigma: 1.5               # Gaussian sigma, pixels at 224 px
+  diff_threshold: 20.0          # grey levels after brightness normalisation
+  open_kernel: 3                # 3x3 opening removes isolated noisy pixels
+  target_mean: 128.0             # every frame scaled to this content mean (dark IR frames gain contrast)
+  max_gain: 4.0                 # cap on that gain
+  min_brightness: 1.0
+  exclude_top: 0.07             # timestamp / frame counter overlay (changes in every burst)
+  exclude_bottom: 0.04          # camera logo strip
+figure:
+  split: train                  # example bursts for the visual check (never validation)
+  n_empty: 4
+  n_non_empty: 6
+workers: null                   # null = all CPU cores
