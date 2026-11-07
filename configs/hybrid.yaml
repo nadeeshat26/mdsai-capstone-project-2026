@@ -1,0 +1,19 @@
+# Fusion of CNN logits with motion features (Step 7). Runs locally in seconds; needs
+# <results_dir>/<cnn>/scores.parquet and <results_dir>/motion/motion_features.parquet.
+base: data.yaml
+
+seed: 42
+cnn_runs: [mobilenet_fe, mobilenet_ft, resnet50_ft]
+variants: [motion_only, has_motion, motion]   # see ctfilter.models.hybrid.FEATURE_SETS
+fit_split: cis_val              # grouped cross-fitting here; OOF scores -> threshold
+evaluate: [cis_val, trans_val]  # cis_val = OOF scores; trans_val = model refitted on all cis_val
+cv:
+  n_splits: 5                   # folds of whole bursts, stratified by label
+model:
+  C: 1.0                        # fixed (no tuning on cis_val)
+  max_iter: 1000
+  eps: 1.0e-4                   # log10(fraction + eps)
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000
+  flash_cams: ["120", "0"]

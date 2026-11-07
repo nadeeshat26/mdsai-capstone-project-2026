@@ -3,10 +3,13 @@
 Usage:
     python scripts/compare_models.py --config configs/compare.yaml
 
-For every pair (later model A, earlier model B in ``models``) and every split / group, reports
+For every pair (``pairs: [[A, B], ...]`` in the config, default: each later model A against
+every earlier model B in ``models``) and every split / group, reports
 recall and empty removed at each model's own ``cis_val`` threshold and PR-AUC (empty
 positive), with a 95% CI of the difference A - B from the same burst resamples.
-Writes ``<results_dir>/comparisons.csv`` and ``comparisons.json``.
+Writes ``<results_dir>/<output>.csv`` and ``<output>.json`` (``output`` default
+``comparisons``). Model names are paths under ``results_dir`` (e.g. ``hybrid/motion_only``).
+The ``multi_frame`` group uses ``burst_len`` from ``metadata.parquet``.
 """
 
 from __future__ import annotations
@@ -67,20 +70,32 @@ def main() -> None:
     if splits & TEST_SPLITS:
         raise SystemExit(f"test splits {sorted(splits & TEST_SPLITS)} are reserved for Step 9")
 
+    if "pairs" in cfg:
+        pairs = [tuple(p) for p in cfg["pairs"]]
+        models = list(dict.fromkeys(m for p in pairs for m in p))
+    else:
+        models = list(cfg["models"])
+        pairs = [(a, b) for b, a in itertools.combinations(models, 2)]
+    out_name = cfg.get("output", "comparisons")
+
     scores, thresholds = {}, {}
-    for m in cfg["models"]:
+    for m in models:
         scores[m] = load_scores(results_dir, m, splits)
         thresholds[m] = model_threshold(
             results_dir, m, scores[m], cfg["threshold_split"], ev["target_recall"]
         )
         log.info("%s: threshold %.4f", m, thresholds[m])
-    ref = scores[cfg["models"][0]]
+    ref = scores[models[0]]
     for m, df in scores.items():
         if not df[KEY].equals(ref[KEY]):
-            raise SystemExit(f"{m}: frames/labels/bursts differ from {cfg['models'][0]}")
+            raise SystemExit(f"{m}: frames/labels/bursts differ from {models[0]}")
+    if "multi_frame" in cfg["groups"]:
+        meta = pd.read_parquet(Path(cfg["paths"]["processed_dir"]) / "metadata.parquet")
+        ref = ref.drop(columns="burst_len", errors="ignore").merge(
+            meta[["image_id", "burst_len"]], on="image_id", how="left", validate="1:1"
+        )
 
     rows = []
-    pairs = [(a, b) for b, a in itertools.combinations(cfg["models"], 2)]
     for split in cfg["evaluate"]:
         sel = (ref["split"] == split).to_numpy()
         frame = ref[sel].reset_index(drop=True)
@@ -114,7 +129,7 @@ def main() -> None:
         log.info("%s done", split)
 
     out = pd.DataFrame(rows)
-    out.to_csv(results_dir / "comparisons.csv", index=False, float_format="%.4f")
+    out.to_csv(results_dir / f"{out_name}.csv", index=False, float_format="%.4f")
     write_json(
         {
             "config": cfg,
@@ -122,11 +137,11 @@ def main() -> None:
             "thresholds": thresholds,
             "n_boot": n_boot,
         },
-        results_dir / "comparisons.json",
+        results_dir / f"{out_name}.json",
     )
-    show = out[(out["group"] == "all") & (out["model_b"] == cfg["models"][0])]
-    print(show.drop(columns=["group", "model_b", "n", "n_valid"]).round(3).to_string(index=False))
-    print(f"\n{len(out)} rows -> {results_dir / 'comparisons.csv'}")
+    show = out[out["metric"] == "empty_removed"]
+    print(show.drop(columns=["metric", "n", "n_valid"]).round(3).to_string(index=False))
+    print(f"\n{len(out)} rows -> {results_dir / f'{out_name}.csv'}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+# Paired comparisons for Step 7 (motion fusion). Same procedure as compare.yaml.
+base: data.yaml
+
+seed: 42
+output: comparisons_hybrid
+threshold_split: cis_val          # hybrids: out-of-fold cis_val scores
+evaluate: [cis_val, trans_val]
+groups: [all, multi_frame, colour, ir_night]
+pairs:
+  - [hybrid/mobilenet_fe+motion, mobilenet_fe]
+  - [hybrid/mobilenet_ft+motion, mobilenet_ft]
+  - [hybrid/resnet50_ft+motion, resnet50_ft]
+  - [hybrid/mobilenet_fe+has_motion, mobilenet_fe]
+  - [hybrid/mobilenet_ft+has_motion, mobilenet_ft]
+  - [hybrid/resnet50_ft+has_motion, resnet50_ft]
+  - [hybrid/mobilenet_fe+motion, hybrid/mobilenet_fe+has_motion]   # motion beyond the indicator
+  - [hybrid/mobilenet_ft+motion, hybrid/mobilenet_ft+has_motion]
+  - [hybrid/resnet50_ft+motion, hybrid/resnet50_ft+has_motion]
+  - [hybrid/motion_only, baseline_hog]
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000

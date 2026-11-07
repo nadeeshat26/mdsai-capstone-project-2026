@@ -36,10 +36,13 @@ def location_type(split: str) -> str:
 
 
 def subgroup_masks(df: pd.DataFrame, flash_cams: Iterable[str] = ()) -> dict[str, pd.Series]:
-    """Boolean masks for the standard subgroups (missing ``is_night`` counts as neither)."""
+    """Boolean masks for the standard subgroups (missing ``is_night`` counts as neither);
+    ``multi_frame`` is added when ``df`` has a ``burst_len`` column."""
     night = df["is_night"].fillna(False).astype(bool)
     colour = (~df["is_night"].fillna(True)).astype(bool)
     masks = {"all": pd.Series(True, index=df.index), "colour": colour, "ir_night": night}
+    if "burst_len" in df:  # frames with at least one neighbour (motion is defined)
+        masks["multi_frame"] = df["burst_len"].fillna(1).astype(int) > 1
     flash = {str(c) for c in flash_cams}
     if flash:
         masks["colour_excl_flash_cams"] = colour & ~df["location"].astype(str).isin(flash)
