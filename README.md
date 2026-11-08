@@ -58,8 +58,9 @@ colour channels. Full analysis: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipyn
   ([figure](results/figures/eda_blur.png))
 
 ## Validation results
-Threshold and hyperparameters are chosen on `cis_val` (seen cameras) and applied unchanged to
-`trans_val` (unseen cameras); test sets are untouched until the final evaluation. "Empty removed"
+Threshold and hyperparameters are chosen on `cis_val` (seen cameras, 10 locations) and applied
+unchanged to `trans_val` (unseen location: **a single camera**, location 125, with 61 empty
+frames; `trans_test` has 9 unseen cameras); test sets are untouched until the final evaluation. "Empty removed"
 is the share of empty frames discarded while keeping ≥ 95% of non-empty frames on `cis_val`;
 brackets are 95% bootstrap CIs resampled by burst. Full table: [`results/results_table.csv`](results/results_table.csv).
 
@@ -81,22 +82,60 @@ models, each at its own threshold), from [`results/comparisons.csv`](results/com
 - **Seen cameras:** all three CNNs remove 12–13 percentage points more empty frames than HOG at
   the same 95% recall (e.g. MobileNet frozen +0.129 [0.078, 0.180]); the three CNNs are not
   significantly different from each other on this metric.
-- **Unseen cameras:** at the threshold carried over from `cis_val`, the MobileNets keep
+- **Unseen camera (`trans_val`):** at the threshold carried over from `cis_val`, the MobileNets keep
   significantly more animals than HOG (recall +0.055 [0.032, 0.079] frozen, +0.062 [0.042, 0.085]
   fine-tuned) while removing a similar share of empties (differences not significant, 61 empties).
   ResNet-50 removes more empties (0.525) but keeps 5–6 pp fewer animals than the MobileNets
-  (recall 0.919; 0.837 on colour frames). The frozen MobileNet ranks unseen-camera frames best
+  (recall 0.919; 0.837 on colour frames). The frozen MobileNet ranks this camera's frames best
   (PR-AUC empty 0.425 vs HOG 0.134, +0.290 [0.105, 0.465]).
 - **Night (IR):** on seen cameras fine-tuning helps at night (empty removed +0.110 [0.038, 0.187]
   fine-tuned MobileNet, +0.082 ResNet-50 vs HOG) but the frozen ImageNet backbone does not
-  (+0.004 [−0.041, 0.044]); its gain is all in colour frames (+0.250). At unseen cameras only 12
-  IR-night empties exist: HOG, MobileNet frozen and ResNet-50 remove none, MobileNet fine-tuned 3.
+  (+0.004 [−0.041, 0.044]); its gain is all in colour frames (+0.250). At the unseen camera only
+  12 IR-night empties exist: HOG, MobileNet frozen and ResNet-50 remove none, MobileNet fine-tuned 3.
 - `cis_val` is used for early stopping/C, threshold and reporting, so its numbers are optimistic
   for every model; the test sets (final step) give unbiased estimates.
 
 Details: [`results/baseline_hog/`](results/baseline_hog/), [`results/mobilenet_fe/`](results/mobilenet_fe/),
 [`results/mobilenet_ft/`](results/mobilenet_ft/), [`results/resnet50_ft/`](results/resnet50_ft/);
 training curves in `results/figures/cnn_*_history.png`.
+
+### Motion fusion (Step 7)
+Motion features come from frame differencing within a burst (`features/motion.py`; masks checked
+on train bursts in [`results/figures/motion_train_examples.png`](results/figures/motion_train_examples.png)).
+Fusion = logistic regression on the CNN logit + motion features + `has_motion`, fitted with
+5-fold cross-fitting by burst on `cis_val` (threshold and `cis_val` numbers from out-of-fold
+scores) and refitted on all of `cis_val` for `trans_val`. Paired CIs (model − CNN alone) from
+[`results/comparisons_hybrid.csv`](results/comparisons_hybrid.csv).
+
+| Model | cis_val empty removed | cis_val multi-frame | trans_val recall | trans_val empty removed | trans_val PR-AUC (empty) |
+|---|---|---|---|---|---|
+| Motion only | 0.127 | 0.020 | 0.998 | 0.377 | 0.426 |
+| MobileNet frozen | 0.419 | 0.377 | 0.972 | 0.328 | 0.425 |
+| MobileNet frozen + motion | 0.386 | 0.320 | 0.990 | 0.328 | 0.488 |
+| MobileNet fine-tuned | 0.404 | 0.386 | 0.980 | 0.311 | 0.240 |
+| MobileNet fine-tuned + motion | 0.396 | 0.348 | 0.986 | 0.361 | 0.397 |
+| ResNet-50 | 0.417 | 0.388 | 0.919 | 0.525 | 0.255 |
+| ResNet-50 + motion | 0.380 | 0.327 | 0.954 | 0.426 | 0.363 |
+
+- **Motion does not improve the CNNs on seen cameras.** Empty removed falls by 0.8–3.6 pp
+  overall and by 3.8–6.1 pp on multi-frame frames (all three CIs below zero there); PR-AUC
+  (threshold-free) is unchanged (differences −0.011 to +0.007, n.s.).
+- **Why:** half of the colour empty frames contain motion too (wind, shadows — whatever
+  triggered the camera): 50% of colour empties vs 67% of colour animal frames have any change.
+  At night empties are mostly still (16% vs 62%), and there motion helps the frozen MobileNet
+  (+2.9 pp empty removed [0.7, 6.1]) but costs 9.1 pp in colour frames; one global model and
+  threshold cannot use both.
+- **Motion alone** removes only 2% of empties on multi-frame frames: what it removes overall is
+  mostly single-frame frames, i.e. the `has_motion` indicator, which is tied to the label by how
+  CCT20 was assembled (single-frame frames are sequences with missing frames: 33% of `trans_val`
+  empties vs 0.06% of its animal frames).
+- **Unseen camera:** with motion the CNNs keep more animals at the carried-over threshold
+  (recall +0.7 to +3.5 pp, CIs > 0) and rank better (PR-AUC empty +0.06 to +0.16), but most of
+  that comes from `has_motion` alone; motion beyond the indicator is significant only for
+  ResNet-50 (+0.046 [0.013, 0.083]). Empty-removed differences are not significant (61 empties).
+- **Conclusion for RQ1 (validation):** motion fusion is not carried forward as the deployed model;
+  the CNN alone goes to quantisation (Step 8). The fusion models stay frozen as they are and are
+  reported once on the test sets (Step 9) to answer RQ1.
 
 ## Batch filter
 Sort a folder of images into `keep/` and `discard/` with a trained model (CPU by default):

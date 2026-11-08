@@ -1,0 +1,76 @@
+{
+  "run_name": "resnet50_ft+motion",
+  "seed": 42,
+  "code_version": {
+    "git_commit": "83e809fed0b4b8c67853522d6285a2215de706a3",
+    "git_dirty": true,
+    "source": "git"
+  },
+  "hardware": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "cpu_count": 12,
+    "colab": false,
+    "device": "cpu",
+    "numpy": "1.26.4",
+    "torch": "2.4.1+cpu",
+    "torch_threads": 10,
+    "libraries": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "pyarrow": "17.0.0",
+      "scikit-learn": "1.5.2",
+      "scikit-image": "0.24.0",
+      "opencv-python-headless": "4.10.0.84",
+      "opencv-python": null,
+      "Pillow": "10.4.0",
+      "matplotlib": "3.9.2",
+      "torch": "2.4.1+cpu",
+      "torchvision": "0.19.1+cpu",
+      "onnx": "1.17.0",
+      "onnxruntime": "1.19.2",
+      "PyYAML": "6.0.2"
+    }
+  },
+  "features": [
+    "cnn_logit",
+    "log_changed",
+    "log_blob",
+    "has_motion"
+  ],
+  "cnn_run": "resnet50_ft",
+  "threshold": -1.4263190929080118,
+  "threshold_split": "cis_val (out-of-fold)",
+  "target_recall": 0.95,
+  "coefficients_standardised": {
+    "cnn_logit": 2.045957064897958,
+    "log_changed": -1.0151339381401259,
+    "log_blob": 1.469707411413361,
+    "has_motion": 0.25409319896986776,
+    "intercept": 0.7210366319393486
+  },
+  "folds": {
+    "0": {
+      "n": 347,
+      "n_empty": 90
+    },
+    "1": {
+      "n": 348,
+      "n_empty": 98
+    },
+    "2": {
+      "n": 348,
+      "n_empty": 107
+    },
+    "3": {
+      "n": 349,
+      "n_empty": 118
+    },
+    "4": {
+      "n": 349,
+      "n_empty": 84
+    }
+  },
+  "n_boot": 1000
+}

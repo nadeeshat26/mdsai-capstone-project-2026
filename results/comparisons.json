@@ -68,6 +68,7 @@
     ],
     "groups": [
       "all",
+      "multi_frame",
       "colour",
       "ir_night"
     ],
@@ -77,7 +78,7 @@
     }
   },
   "code_version": {
-    "git_commit": "b3bc6c44ea0894926ce16b2687d5785b4c3ee53d",
+    "git_commit": "83e809fed0b4b8c67853522d6285a2215de706a3",
     "git_dirty": true,
     "source": "git"
   },

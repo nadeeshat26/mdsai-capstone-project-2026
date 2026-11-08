@@ -1,0 +1,91 @@
+{
+  "paths": {
+    "raw_dir": "data/raw",
+    "processed_dir": "data/processed",
+    "downloads_dir": "data/raw/_downloads",
+    "annotations_root": "data/raw/annotations",
+    "images_root": "data/raw/images",
+    "cache_dir": "data/processed/cache",
+    "results_dir": "results"
+  },
+  "downloads": [
+    {
+      "name": "annotations",
+      "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_annotations.tar.gz",
+      "extract_to": "data/raw/annotations"
+    },
+    {
+      "name": "images",
+      "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz",
+      "extract_to": "data/raw/images"
+    }
+  ],
+  "expected_split_sizes": {
+    "train": 13553,
+    "cis_val": 3484,
+    "trans_val": 1725,
+    "cis_test": 15827,
+    "trans_test": 23275
+  },
+  "resplit": {
+    "cis_val_train_frac": 0.5,
+    "seed": 42
+  },
+  "labels": {
+    "empty_category": "empty",
+    "vehicle_categories": [
+      "car"
+    ]
+  },
+  "bursts": {
+    "gap_seconds": 3.0
+  },
+  "cache": {
+    "sizes": [
+      224,
+      96
+    ],
+    "jpeg_quality": 95,
+    "stat_size": 96,
+    "workers": null
+  },
+  "daynight": {
+    "threshold": 2.0,
+    "lowlight_brightness": 60.0
+  },
+  "seed": 42,
+  "cnn_runs": [
+    "mobilenet_fe",
+    "mobilenet_ft",
+    "resnet50_ft"
+  ],
+  "variants": [
+    "motion_only",
+    "has_motion",
+    "motion"
+  ],
+  "fit_split": "cis_val",
+  "evaluate": [
+    "cis_val",
+    "trans_val"
+  ],
+  "cv": {
+    "n_splits": 5
+  },
+  "model": {
+    "C": 1.0,
+    "max_iter": 1000,
+    "eps": 0.0001
+  },
+  "evaluation": {
+    "target_recall": 0.95,
+    "n_boot": 1000,
+    "flash_cams": [
+      "120",
+      "0"
+    ]
+  },
+  "run_name": "resnet50_ft+has_motion",
+  "variant": "has_motion",
+  "cnn_run": "resnet50_ft"
+}
