@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import torch
 from torch.utils.data import Dataset
 from torchvision.transforms import v2
@@ -109,3 +110,31 @@ class ImageArrayDataset(Dataset):
     def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor, int]:
         img = torch.from_numpy(np.array(self.images[i])).permute(2, 0, 1)  # copy: mmap is r/o
         return self.transform(img), torch.tensor(self.labels[i]), i
+
+
+def split_frames_and_arrays(
+    meta: pd.DataFrame, cache_dir: str | Path, size: int, splits
+) -> dict[str, tuple[pd.DataFrame, np.ndarray]]:
+    """``{split: (frames, images)}`` from the letterbox cache, using the memory-mapped
+    ``<cache_dir>/arrays/img<size>_<split>.npy`` built during training (rebuilt if missing)."""
+    out = {}
+    for split in splits:
+        d = meta[meta["split"] == split].reset_index(drop=True)
+        arr = cached_array(
+            d["file_name"].tolist(),
+            Path(cache_dir) / f"img{size}",
+            size,
+            Path(cache_dir) / "arrays" / f"img{size}_{split}.npy",
+        )
+        out[split] = (d, arr)
+    return out
+
+
+def train_subsets(
+    train: pd.DataFrame, n_calibration: int, n_fidelity: int, seed: int = 42
+) -> tuple[np.ndarray, np.ndarray]:
+    """Disjoint row positions of ``train`` for calibration and for the fidelity check."""
+    if n_calibration + n_fidelity > len(train):
+        raise ValueError("not enough training images for the requested subsets")
+    perm = np.random.default_rng(seed).permutation(len(train))
+    return np.sort(perm[:n_calibration]), np.sort(perm[n_calibration : n_calibration + n_fidelity])

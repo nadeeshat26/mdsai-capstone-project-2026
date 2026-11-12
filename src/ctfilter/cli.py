@@ -3,7 +3,9 @@
     ctfilter filter --input <folder> --output <folder> --model <run folder> [--threshold t]
 
 ``--model`` is a training run folder (e.g. ``results/mobilenet_fe``) or its
-``checkpoints/best.pt``. The architecture, image size and preprocessing come from the run's
+``checkpoints/best.pt``, or a quantised run folder with a ``model.onnx`` (e.g.
+``results/quant/mobilenet_fe_qat_int8``; run with ONNX Runtime on CPU). The architecture,
+image size and preprocessing come from the run's
 ``config.json``, the weights from ``checkpoints/best.pt`` and the default threshold (chosen on
 ``cis_val`` for >= 95% non-empty recall) from ``run_info.json``; ``--threshold`` overrides it.
 
@@ -44,13 +46,14 @@ OUTPUT_DIRS = ("keep", "discard")
 class FilterModel:
     """A trained classifier with everything needed to reproduce its preprocessing."""
 
-    model: Any  # torch.nn.Module
+    model: Any  # torch.nn.Module, or ctfilter.models.quantize.OnnxScorer
     run_dir: Path
     arch: str
     image_size: int
     cache_sizes: tuple[int, ...]
     jpeg_quality: int
     threshold: float  # from run_info.json
+    backend: str = "torch"  # "torch" or "onnx"
 
 
 def resolve_run_dir(model_path: str | Path) -> Path:
@@ -58,6 +61,8 @@ def resolve_run_dir(model_path: str | Path) -> Path:
     p = Path(model_path)
     if p.is_file() and p.parent.name == "checkpoints":
         return p.parent.parent
+    if p.is_file() and p.suffix == ".onnx":
+        return p.parent
     if p.is_dir():
         return p
     raise FileNotFoundError(f"--model must be a run folder or <run>/checkpoints/best.pt: {p}")
@@ -70,6 +75,9 @@ def load_filter_model(model_path: str | Path, device: str = "cpu") -> FilterMode
     from ctfilter.models.cnn import build_model
 
     run_dir = resolve_run_dir(model_path)
+    onnx_path = run_dir / "model.onnx"
+    if onnx_path.exists():
+        return _load_onnx_model(run_dir, onnx_path)
     weights = Path(model_path) if Path(model_path).is_file() else run_dir / "checkpoints/best.pt"
     for f in (run_dir / "config.json", run_dir / "run_info.json", weights):
         if not f.exists():
@@ -89,6 +97,26 @@ def load_filter_model(model_path: str | Path, device: str = "cpu") -> FilterMode
         cache_sizes=tuple(int(s) for s in cfg["cache"]["sizes"]),
         jpeg_quality=int(cfg["cache"]["jpeg_quality"]),
         threshold=float(info["threshold"]),
+    )
+
+
+def _load_onnx_model(run_dir: Path, onnx_path: Path) -> FilterModel:
+    from ctfilter.models.quantize import OnnxScorer
+
+    for f in (run_dir / "config.json", run_dir / "run_info.json"):
+        if not f.exists():
+            raise FileNotFoundError(f"missing {f}")
+    cfg = json.loads((run_dir / "config.json").read_text())
+    info = json.loads((run_dir / "run_info.json").read_text())
+    return FilterModel(
+        model=OnnxScorer(onnx_path),
+        run_dir=run_dir,
+        arch=f"{cfg['model']['arch']} ({info.get('variant', 'onnx')})",
+        image_size=int(cfg["image_size"]),
+        cache_sizes=tuple(int(s) for s in cfg["cache"]["sizes"]),
+        jpeg_quality=int(cfg["cache"]["jpeg_quality"]),
+        threshold=float(info["threshold"]),
+        backend="onnx",
     )
 
 
@@ -123,6 +151,8 @@ def score_images(
     workers: int = 0,
 ) -> tuple[np.ndarray, list[str | None]]:
     """Float32 logits (NaN for unreadable files) and per-file error messages."""
+    if fm.backend == "onnx":
+        return _score_onnx(paths, fm, batch_size, workers)
     import torch
 
     from ctfilter.data.dataset import build_transforms
@@ -150,6 +180,27 @@ def score_images(
             flush()
     if batch:
         flush()
+    return scores, errors
+
+
+def _score_onnx(
+    paths: Sequence[Path], fm: FilterModel, batch_size: int, workers: int
+) -> tuple[np.ndarray, list[str | None]]:
+    scores = np.full(len(paths), np.nan, dtype=np.float32)
+    errors: list[str | None] = [None] * len(paths)
+    batch: list[np.ndarray] = []
+    where: list[int] = []
+    for i, (arr, err) in enumerate(_prepared(paths, fm, workers)):
+        if err is not None:
+            errors[i] = err
+            continue
+        batch.append(arr)
+        where.append(i)
+        if len(batch) == batch_size:
+            scores[where] = fm.model.score(np.stack(batch), batch_size)
+            batch, where = [], []
+    if batch:
+        scores[where] = fm.model.score(np.stack(batch), batch_size)
     return scores, errors
 
 

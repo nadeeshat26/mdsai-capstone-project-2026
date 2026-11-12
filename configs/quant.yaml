@@ -1,0 +1,77 @@
+# Step 8: ONNX export, post-training quantisation (PTQ) and quantisation-aware training (QAT).
+# All settings fixed before any result was seen (docs/decisions.md, 2026-11-29/30).
+base: data.yaml
+
+seed: 42
+image_size: 224
+opset: 17
+threshold_split: cis_val          # every quantised model gets its own 95%-recall threshold here
+evaluate: [cis_val, trans_val]    # test splits are refused (Step 9)
+
+calibration:                      # train images only (never validation)
+  n_images: 500                   # ORT calibration (PTQ) / ranges for tensors without QAT overrides
+  n_fidelity: 200                 # disjoint held-out train images: agreement with the float model
+  batch_size: 25
+
+static:                           # applied to every static INT8 model (PTQ and QAT export)
+  per_channel: true               # int8 symmetric weights per output channel
+  calibrate_method: MinMax
+  activation_type: QUInt8
+  weight_type: QInt8
+  op_types: [Conv, Gemm]          # other ops run in float between Q/DQ
+  keep_last_float: true           # final 1-logit layer in float: no 256-level ties at the threshold
+  reduce_range: true              # 7-bit weights (|w| <= 63/64): exact on x86 CPUs without VNNI
+                                  # (scripts/diagnose_int8.py; Colab Xeon: 8-bit weights saturate)
+
+# Mixed precision (QAT v2 / static_int8_mixed): blocks kept float. The first five blocks of
+# MobileNetV3-Small (stem conv + 4 inverted residuals, 24k weights = 1.6%); each one alone as
+# INT8 drops agreement with FP32 to r <= 0.77, blocks 8+ to >= 0.998. INT8 file 0.30x FP32
+# (blocks 0-5 float: 0.327x, too close to the 1/3 limit). docs/decisions.md, 2026-11-30.
+float_modules: [features.0, features.1, features.2, features.3, features.4]
+
+ptq:
+  runs:
+    mobilenet_fe: [static_int8, static_int8_mixed, static_w8a16, dynamic_int8, float16]
+    mobilenet_ft: [static_int8, static_int8_mixed, static_w8a16, dynamic_int8, float16]
+    resnet50_ft: [static_int8]    # reference: ReLU network without hard-swish
+  sensitivity_runs: [mobilenet_fe, mobilenet_ft]   # label-free per-block table (train images)
+  sensitivity_images: 100         # calibration subset for the sweep (~27 builds per run)
+  mixed:                          # static_int8_mixed: float_modules float + outlier clipping
+    percentile: 99.99             # two-sided; own calibration + QDQ builder (as the QAT export)
+
+qat:
+  runs: [mobilenet_fe, mobilenet_ft]   # starts from each run's best.pt; all layers trained
+  run_variants: [qat2]                 # variants run by default (qat = v1, done 2026-11-29)
+  train:                               # same data, loss, augmentation as Step 5
+    epochs: 10
+    patience: 4                        # early stopping on cis_val PR-AUC (empty), fake-quant model
+    batch_size: 64
+    eval_batch_size: 256
+    lr: 5.0e-5                         # ~1/6-1/20 of the Step 5 learning rates
+    weight_decay: 0.01
+    warmup_epochs: 1
+    num_workers: 2
+    amp: false                         # fake quantisation in float32
+  variants:
+    qat:                               # v1: all layers INT8, EMA ranges frozen after 4 epochs
+      float_modules: []
+      learn_ranges: false
+      freeze_ranges_after_epochs: 4
+      ema_momentum: 0.01
+    qat2:                              # v2: blocks 0-4 float, learned activation scales
+      float_modules: [features.0, features.1, features.2, features.3, features.4]
+      learn_ranges: true               # LSQ: log scale learned, zero point fixed
+      freeze_ranges_after_epochs: 1    # EMA observation, then learned
+      ema_momentum: 0.01
+      range_lr: 5.0e-3                 # Adam on log scale (~0.5% per step at peak)
+
+augment:
+  crop_scale: [0.7, 1.0]
+  hflip: 0.5
+  brightness: 0.2
+  contrast: 0.2
+
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000
+  flash_cams: ["120", "0"]
