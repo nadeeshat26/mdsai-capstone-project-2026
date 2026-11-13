@@ -68,18 +68,24 @@ def pos_weight(labels) -> float:
     return n_neg / n_pos
 
 
-def make_optimizer(model: nn.Module, lr: float, weight_decay: float) -> torch.optim.AdamW:
-    """AdamW over trainable parameters; weight decay only on weight matrices / kernels."""
+def make_optimizer(
+    model: nn.Module, lr: float, weight_decay: float, range_lr: float | None = None
+) -> torch.optim.AdamW:
+    """AdamW over trainable parameters; weight decay only on weight matrices / kernels.
+
+    Learned quantisation scales (parameters marked ``_qat_range``, see ``models/qat.py``) get
+    their own group: learning rate ``range_lr`` (default ``lr``), no weight decay.
+    """
     params = [p for p in model.parameters() if p.requires_grad]
-    decay = [p for p in params if p.ndim > 1]
-    no_decay = [p for p in params if p.ndim <= 1]
-    return torch.optim.AdamW(
-        [
-            {"params": decay, "weight_decay": weight_decay},
-            {"params": no_decay, "weight_decay": 0.0},
-        ],
-        lr=lr,
-    )
+    ranges = [p for p in params if getattr(p, "_qat_range", False)]
+    rest = [p for p in params if not getattr(p, "_qat_range", False)]
+    groups = [
+        {"params": [p for p in rest if p.ndim > 1], "weight_decay": weight_decay},
+        {"params": [p for p in rest if p.ndim <= 1], "weight_decay": 0.0},
+    ]
+    if ranges:
+        groups.append({"params": ranges, "weight_decay": 0.0, "lr": range_lr or lr})
+    return torch.optim.AdamW(groups, lr=lr)
 
 
 def warmup_cosine(step: int, warmup_steps: int, total_steps: int) -> float:
@@ -161,11 +167,13 @@ def fit(
     device: str,
     run_key: dict[str, Any] | None = None,
     log=print,
+    range_lr: float | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Train with early stopping on validation PR-AUC (empty positive); resume if possible.
 
     ``run_key`` (e.g. arch, image size) is stored with the checkpoint together with ``cfg``;
     resuming with different settings raises instead of silently mixing runs.
+    ``range_lr``: learning rate of learned quantisation scales (QAT; include it in ``run_key``).
     Returns the per-epoch history and a summary; ``model`` ends with the best weights.
     """
     ckpt_dir = Path(ckpt_dir)
@@ -184,7 +192,7 @@ def fit(
     y_val = np.asarray(val_ds.labels).astype(int)
     pw = pos_weight(y_train)
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([pw], device=device))
-    optimizer = make_optimizer(model, cfg.lr, cfg.weight_decay)
+    optimizer = make_optimizer(model, cfg.lr, cfg.weight_decay, range_lr)
     steps_per_epoch = math.ceil(len(train_ds) / cfg.batch_size)
     total, warmup = cfg.epochs * steps_per_epoch, cfg.warmup_epochs * steps_per_epoch
     scheduler = torch.optim.lr_scheduler.LambdaLR(
