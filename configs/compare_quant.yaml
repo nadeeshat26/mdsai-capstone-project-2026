@@ -1,0 +1,24 @@
+# Paired comparisons for Step 8 (quantised vs float ONNX reference). Same procedure as
+# compare.yaml: every model at its own cis_val threshold, the same burst resamples for both.
+base: data.yaml
+
+seed: 42
+output: comparisons_quant
+threshold_split: cis_val
+evaluate: [cis_val, trans_val]
+groups: [all, colour, ir_night]
+pairs:
+  - [quant/mobilenet_fe_static_int8_mixed, quant/mobilenet_fe_onnx_fp32]
+  - [quant/mobilenet_ft_static_int8_mixed, quant/mobilenet_ft_onnx_fp32]
+  - [quant/mobilenet_fe_qat2_int8, quant/mobilenet_fe_onnx_fp32]
+  - [quant/mobilenet_ft_qat2_int8, quant/mobilenet_ft_onnx_fp32]
+  - [quant/mobilenet_fe_qat_int8, quant/mobilenet_fe_onnx_fp32]
+  - [quant/mobilenet_ft_qat_int8, quant/mobilenet_ft_onnx_fp32]
+  - [quant/mobilenet_fe_static_w8a16, quant/mobilenet_fe_onnx_fp32]
+  - [quant/mobilenet_ft_static_w8a16, quant/mobilenet_ft_onnx_fp32]
+  - [quant/resnet50_ft_static_int8, quant/resnet50_ft_onnx_fp32]
+  - [quant/mobilenet_fe_static_int8_mixed, quant/mobilenet_fe_qat2_int8]   # PTQ vs QAT, same float set
+  - [quant/mobilenet_fe_static_int8_mixed, baseline_hog]                   # deployable model vs baseline
+evaluation:
+  target_recall: 0.95
+  n_boot: 1000

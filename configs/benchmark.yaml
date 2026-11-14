@@ -1,0 +1,31 @@
+# Step 8: CPU size / latency / throughput on the laptop (the target hardware).
+base: data.yaml
+
+image_size: 224
+threads: [1, 4]                 # fixed per measurement (torch + ONNX Runtime)
+warmup: 20
+runs: 300                       # batch-1 timed runs (median, p90)
+throughput_batch: 32
+throughput_runs: 20
+sample_dir: data/sample         # real JPEGs for end-to-end timing (decode + letterbox + model)
+torch_runs: [mobilenet_fe, mobilenet_ft, resnet50_ft]
+hog_run: baseline_hog
+quant_dir: quant                # every <results_dir>/quant/*/model.onnx is benchmarked
+criteria:                       # Step 8 success criteria, checked at criteria_threads
+  max_size_ratio: 0.3333333
+  max_loss_pp: 3.0
+  max_latency_ms: 50.0
+  threads: 1
+plot_labels:                    # model -> [label, x offset, y offset] (points); others unlabelled
+  mobilenet_fe_static_int8_mixed: ["MobileNet fe INT8 mixed (deployed)", 8, 4]
+  mobilenet_ft_static_int8_mixed: ["MobileNet ft INT8 mixed", 8, -6]
+  mobilenet_fe_onnx_fp32: ["MobileNet fe / ft FP32", 8, 6]
+  mobilenet_fe_qat2_int8: ["QAT v2 INT8 (fe, ft)", 8, 0]
+  mobilenet_fe_qat_int8: ["QAT v1 INT8 (fe)", 8, 0]
+  mobilenet_ft_qat_int8: ["QAT v1 INT8 (ft)", 8, 0]
+  mobilenet_fe_static_int8: ["PTQ INT8, all layers (fe, ft)", 8, 2]
+  mobilenet_fe_static_w8a16: ["W8A16 (fe)", 8, -4]
+  mobilenet_ft_static_w8a16: ["W8A16 (ft)", 8, 4]
+  baseline_hog: ["HOG + LR", 8, 0]
+  resnet50_ft_static_int8: ["ResNet-50 INT8", -10, 10]
+  resnet50_ft_onnx_fp32: ["ResNet-50 FP32", -30, 14]
