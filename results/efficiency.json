@@ -1,0 +1,108 @@
+{
+  "hardware": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "cpu_count": 12,
+    "colab": false,
+    "device": "cpu",
+    "numpy": "1.26.4",
+    "torch": "2.4.1+cpu",
+    "torch_threads": 4,
+    "libraries": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "pyarrow": "17.0.0",
+      "scikit-learn": "1.5.2",
+      "scikit-image": "0.24.0",
+      "opencv-python-headless": "4.10.0.84",
+      "opencv-python": null,
+      "Pillow": "10.4.0",
+      "matplotlib": "3.9.2",
+      "torch": "2.4.1+cpu",
+      "torchvision": "0.19.1+cpu",
+      "onnx": "1.17.0",
+      "onnxruntime": "1.19.2",
+      "PyYAML": "6.0.2"
+    }
+  },
+  "config": {
+    "paths": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "downloads_dir": "data/raw/_downloads",
+      "annotations_root": "data/raw/annotations",
+      "images_root": "data/raw/images",
+      "cache_dir": "data/processed/cache",
+      "results_dir": "results"
+    },
+    "downloads": [
+      {
+        "name": "annotations",
+        "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_annotations.tar.gz",
+        "extract_to": "data/raw/annotations"
+      },
+      {
+        "name": "images",
+        "url": "https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz",
+        "extract_to": "data/raw/images"
+      }
+    ],
+    "expected_split_sizes": {
+      "train": 13553,
+      "cis_val": 3484,
+      "trans_val": 1725,
+      "cis_test": 15827,
+      "trans_test": 23275
+    },
+    "resplit": {
+      "cis_val_train_frac": 0.5,
+      "seed": 42
+    },
+    "labels": {
+      "empty_category": "empty",
+      "vehicle_categories": [
+        "car"
+      ]
+    },
+    "bursts": {
+      "gap_seconds": 3.0
+    },
+    "cache": {
+      "sizes": [
+        224,
+        96
+      ],
+      "jpeg_quality": 95,
+      "stat_size": 96,
+      "workers": null
+    },
+    "daynight": {
+      "threshold": 2.0,
+      "lowlight_brightness": 60.0
+    },
+    "image_size": 224,
+    "threads": [
+      1,
+      4
+    ],
+    "warmup": 20,
+    "runs": 300,
+    "throughput_batch": 32,
+    "throughput_runs": 20,
+    "sample_dir": "data/sample",
+    "torch_runs": [
+      "mobilenet_fe",
+      "mobilenet_ft",
+      "resnet50_ft"
+    ],
+    "hog_run": "baseline_hog",
+    "quant_dir": "quant",
+    "criteria": {
+      "max_size_ratio": 0.3333333,
+      "max_loss_pp": 3.0,
+      "max_latency_ms": 50.0,
+      "threads": 1
+    }
+  }
+}

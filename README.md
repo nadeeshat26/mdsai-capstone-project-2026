@@ -137,6 +137,52 @@ scores) and refitted on all of `cis_val` for `trans_val`. Paired CIs (model − 
   the CNN alone goes to quantisation (Step 8). The fusion models stay frozen as they are and are
   reported once on the test sets (Step 9) to answer RQ1.
 
+### Quantisation and CPU efficiency (Step 8)
+ONNX export + ONNX Runtime quantisation (`models/quantize.py`, `models/qat.py`); every
+quantised model gets its own threshold on `cis_val`. Latency: laptop i7-1355U, batch 1,
+1 thread, median of 300 runs after 20 warm-up runs (`scripts/benchmark.py`,
+[`results/efficiency.csv`](results/efficiency.csv)); paired CIs vs the FP32 ONNX model from
+[`results/comparisons_quant.csv`](results/comparisons_quant.csv).
+
+| Model (MobileNet frozen = fe) | Size (MB) | vs FP32 | Latency (ms) | cis_val empty removed | Loss (pp) | trans_val recall | Criteria |
+|---|---|---|---|---|---|---|---|
+| FP32 (ONNX) | 6.09 | 1.00× | 4.9 | 0.419 | — | 0.972 | — |
+| **INT8 mixed: blocks 0–4 float (PTQ)** | **1.85** | **0.30×** | **4.1** | **0.433** | **−1.4** [−3.4, 0.4] | 0.960 | **all met** |
+| INT8, all layers (PTQ) | 1.85 | 0.30× | 5.2 | 0.040 | 37.8 | 0.995 | ✗ accuracy |
+| INT8 QAT v1 (all layers) | 1.83 | 0.30× | 5.1 | 0.324 | 9.5 [4.3, 14.3] | 0.967 | ✗ accuracy |
+| INT8 QAT v2 (blocks 0–4 float, learned ranges) | 1.85 | 0.30× | 4.0 | 0.358 | 6.0 [1.1, 10.9] | 0.989 | ✗ accuracy |
+| W8A16 (16-bit activations) | 1.85 | 0.30× | 15.2 | 0.392 | 2.6 | 0.978 | met (computed in float) |
+| Dynamic INT8 (FC layers only) | 4.33 | 0.71× | 4.8 | 0.417 | 0.2 | 0.972 | ✗ size |
+| Float16 | 3.07 | 0.50× | 14.7 | 0.415 | 0.4 | 0.973 | ✗ size |
+| ResNet-50 INT8 (PTQ) | 24.0 | 0.26× | 52.3 | 0.425 | −0.8 | 0.891 | ✗ latency (28.8 ms at 4 threads) |
+
+Criteria: size ≤ ⅓ of FP32, ≤ 3 pp loss on the primary metric, < 50 ms per image. Fine-tuned
+MobileNet: INT8 mixed 0.398 vs 0.404 FP32 (0.6 pp loss, all criteria met).
+
+- **Plain post-training INT8 collapses MobileNetV3** (both MobileNets, also with 7-bit
+  weights). The cause is a few early layers: quantising *only* the stem conv drops agreement
+  with FP32 to r = 0.27 (fe) / 0.10 (ft), block 1 to 0.58 / 0.13, block 4 to 0.87 / 0.90, while
+  every block from 5 on stays ≥ 0.99 (label-free, train images,
+  `results/quant/mobilenet_*_sensitivity.csv`). Per-tensor 8-bit activations cannot represent
+  the early tensors (stem output ±67 feeding hard-swish, which bends in [−3, 3]).
+- **Deployed: INT8 mixed precision.** The first five blocks (16 of 54 layers, 1.6% of the
+  weights) stay float, everything else is INT8 with percentile-calibrated ranges. No
+  retraining; 3.3× smaller and 17% faster than FP32 (the float early layers avoid
+  quantise / dequantise steps at high resolution). No measurable accuracy change on `cis_val`
+  (empty removed +1.4 pp [−0.4, 3.4], PR-AUC +0.002 [−0.008, 0.011]). At the unseen camera its
+  scores drift a little: recall −1.2 pp [−2.1, −0.4] (0.960) and more empties removed
+  (+21 pp, 61 empties).
+- **QAT did not beat it.** Quantisation-aware training (exact simulation of ORT's INT8
+  arithmetic; ORT file vs simulation r ≈ 0.997) recovered PR-AUC but not the 95%-recall
+  metric: −7.4 pp [−12.9, −2.1] vs the mixed PTQ model with the same float layers.
+- **ResNet-50 quantises well** (ReLU network: −0.8 pp) but is 13× slower than the MobileNet.
+- An ONNX run folder works directly with the batch filter:
+  `ctfilter filter --model results/quant/mobilenet_fe_static_int8_mixed ...`. On the 60-image
+  demo sample it keeps all 40 animals and discards 11 of 20 empties in 1.6 s (PyTorch FP32:
+  8 of 20, 5.7 s).
+
+![Accuracy vs latency](results/figures/efficiency_tradeoff.png)
+
 ## Batch filter
 Sort a folder of images into `keep/` and `discard/` with a trained model (CPU by default):
 
@@ -147,7 +193,9 @@ ctfilter filter --input path/to/images --output path/to/filtered --model results
 - `--model` is a training run folder; the architecture, image size and preprocessing come from
   its `config.json`, the weights from `checkpoints/best.pt` (git-ignored: copy it from Drive
   `MyDrive/ctfilter/results/<run>/checkpoints/`), and the threshold from `run_info.json`.
-  `--threshold <logit>` overrides it (lower = keep more).
+  `--threshold <logit>` overrides it (lower = keep more). A quantised run folder with a
+  `model.onnx` (e.g. `results/quant/mobilenet_fe_static_int8_mixed`, the deployed INT8 model)
+  runs with ONNX Runtime on CPU instead, with its own threshold.
 - Images are **copied** (input untouched), keeping sub-folder paths. `decisions.csv` lists
   `file, score, decision`; `filter_info.json` records model, threshold and counts. Unreadable
   files get decision `error` and go to `keep/`. Re-running into the same folder needs `--force`.

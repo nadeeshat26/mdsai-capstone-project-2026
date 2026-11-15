@@ -1,0 +1,47 @@
+model,family,precision,kind,threads,size_mb,ms_median,ms_p90,e2e_ms_median,throughput_img_s,empty_removed_cis_val,empty_removed_trans_val,recall_cis_val,recall_trans_val
+mobilenet_fe (PyTorch fp32),mobilenet_fe,float32,torch,1,6.2089,9.9656,13.2215,25.0868,132.0379,0.4185,0.3279,0.9502,0.9718
+mobilenet_ft (PyTorch fp32),mobilenet_ft,float32,torch,1,6.2089,9.7091,10.8821,24.9184,110.0644,0.4044,0.3115,0.9502,0.9796
+resnet50_ft (PyTorch fp32),resnet50_ft,float32,torch,1,94.3578,217.8964,232.6090,232.4293,3.6682,0.4165,0.5246,0.9502,0.9189
+mobilenet_fe_dynamic_int8,mobilenet_fe,int8,onnx,1,4.3261,4.7928,4.9583,19.2406,181.8272,0.4165,0.3279,0.9502,0.9718
+mobilenet_fe_float16,mobilenet_fe,other,onnx,1,3.0706,14.7214,15.2784,28.8532,79.1781,0.4145,0.3279,0.9502,0.9730
+mobilenet_fe_onnx_fp32,mobilenet_fe,float32,onnx,1,6.0851,4.8943,4.9914,19.3548,181.9325,0.4185,0.3279,0.9502,0.9718
+mobilenet_fe_qat2_int8,mobilenet_fe,int8,onnx,1,1.8511,4.0211,4.0889,18.5245,211.5084,0.3581,0.2623,0.9502,0.9892
+mobilenet_fe_qat_int8,mobilenet_fe,int8,onnx,1,1.8263,5.0594,5.1917,19.6458,178.9699,0.3239,0.2295,0.9502,0.9669
+mobilenet_fe_static_int8,mobilenet_fe,int8,onnx,1,1.8515,5.2239,5.4068,19.8171,173.1014,0.0402,0.0164,0.9502,0.9946
+mobilenet_fe_static_int8_mixed,mobilenet_fe,int8,onnx,1,1.8458,4.0719,4.2489,18.6705,213.2888,0.4326,0.5410,0.9502,0.9597
+mobilenet_fe_static_w8a16,mobilenet_fe,other,onnx,1,1.8515,15.1950,15.8227,29.7065,63.7062,0.3924,0.5082,0.9502,0.9784
+mobilenet_ft_dynamic_int8,mobilenet_ft,int8,onnx,1,4.3261,8.7838,11.6178,19.7458,180.7797,0.4004,0.3115,0.9502,0.9796
+mobilenet_ft_float16,mobilenet_ft,other,onnx,1,3.0706,14.7767,15.1218,29.2830,79.6300,0.4004,0.3115,0.9502,0.9814
+mobilenet_ft_onnx_fp32,mobilenet_ft,float32,onnx,1,6.0851,4.9416,5.0660,19.1517,180.8800,0.4044,0.3115,0.9502,0.9796
+mobilenet_ft_qat2_int8,mobilenet_ft,int8,onnx,1,1.8511,4.0551,4.2763,18.6726,207.4226,0.3561,0.2951,0.9502,0.9712
+mobilenet_ft_qat_int8,mobilenet_ft,int8,onnx,1,1.8263,5.0789,5.3111,19.4198,179.2683,0.2716,0.1311,0.9502,0.9964
+mobilenet_ft_static_int8,mobilenet_ft,int8,onnx,1,1.8515,5.2353,5.4450,20.0781,176.1322,0.0302,0.0000,0.9502,0.9844
+mobilenet_ft_static_int8_mixed,mobilenet_ft,int8,onnx,1,1.8458,4.0901,4.2324,18.5414,212.2606,0.3984,0.2787,0.9502,0.9772
+mobilenet_ft_static_w8a16,mobilenet_ft,other,onnx,1,1.8515,15.2381,15.6903,30.4095,64.3512,0.4406,0.3607,0.9502,0.9111
+resnet50_ft_onnx_fp32,resnet50_ft,float32,onnx,1,93.9586,168.5346,176.3718,183.5328,5.8833,0.4165,0.5246,0.9502,0.9189
+resnet50_ft_static_int8,resnet50_ft,int8,onnx,1,24.0487,52.3102,56.1259,66.9044,18.8980,0.4245,0.5410,0.9502,0.8906
+baseline_hog,baseline_hog,float32,sklearn,1,0.1408,4.4641,4.6216,12.9774,247.4954,0.2897,0.3607,0.9502,0.9171
+motion features (per frame),motion,float32,opencv,1,0.0000,1.2813,1.3397,,780.4426,,,,
+mobilenet_fe (PyTorch fp32),mobilenet_fe,float32,torch,4,6.2089,10.1757,19.2807,24.5373,166.9467,0.4185,0.3279,0.9502,0.9718
+mobilenet_ft (PyTorch fp32),mobilenet_ft,float32,torch,4,6.2089,11.9352,19.6388,45.3181,179.7571,0.4044,0.3115,0.9502,0.9796
+resnet50_ft (PyTorch fp32),resnet50_ft,float32,torch,4,94.3578,167.5450,184.1440,173.6514,5.8363,0.4165,0.5246,0.9502,0.9189
+mobilenet_fe_dynamic_int8,mobilenet_fe,int8,onnx,4,4.3261,4.0609,5.7643,30.7986,399.6102,0.4165,0.3279,0.9502,0.9718
+mobilenet_fe_float16,mobilenet_fe,other,onnx,4,3.0706,13.9418,26.4407,27.7601,53.0202,0.4145,0.3279,0.9502,0.9730
+mobilenet_fe_onnx_fp32,mobilenet_fe,float32,onnx,4,6.0851,4.6260,4.8477,32.3518,377.5476,0.4185,0.3279,0.9502,0.9718
+mobilenet_fe_qat2_int8,mobilenet_fe,int8,onnx,4,1.8511,5.3273,5.5731,32.9237,344.4122,0.3581,0.2623,0.9502,0.9892
+mobilenet_fe_qat_int8,mobilenet_fe,int8,onnx,4,1.8263,3.6802,3.8725,18.1384,301.6256,0.3239,0.2295,0.9502,0.9669
+mobilenet_fe_static_int8,mobilenet_fe,int8,onnx,4,1.8515,3.8544,3.9734,19.0458,309.5019,0.0402,0.0164,0.9502,0.9946
+mobilenet_fe_static_int8_mixed,mobilenet_fe,int8,onnx,4,1.8458,3.2165,5.5432,17.8017,390.6506,0.4326,0.5410,0.9502,0.9597
+mobilenet_fe_static_w8a16,mobilenet_fe,other,onnx,4,1.8515,28.7841,29.2634,56.0398,45.1625,0.3924,0.5082,0.9502,0.9784
+mobilenet_ft_dynamic_int8,mobilenet_ft,int8,onnx,4,4.3261,5.0834,6.0136,31.6532,401.5438,0.4004,0.3115,0.9502,0.9796
+mobilenet_ft_float16,mobilenet_ft,other,onnx,4,3.0706,26.2755,26.9327,53.2516,52.9205,0.4004,0.3115,0.9502,0.9814
+mobilenet_ft_onnx_fp32,mobilenet_ft,float32,onnx,4,6.0851,4.6062,4.8307,31.9040,365.5712,0.4044,0.3115,0.9502,0.9796
+mobilenet_ft_qat2_int8,mobilenet_ft,int8,onnx,4,1.8511,4.3754,5.4420,32.9354,371.6093,0.3561,0.2951,0.9502,0.9712
+mobilenet_ft_qat_int8,mobilenet_ft,int8,onnx,4,1.8263,3.6888,3.9000,18.3765,290.8539,0.2716,0.1311,0.9502,0.9964
+mobilenet_ft_static_int8,mobilenet_ft,int8,onnx,4,1.8515,3.9278,6.9696,18.1639,315.3611,0.0302,0.0000,0.9502,0.9844
+mobilenet_ft_static_int8_mixed,mobilenet_ft,int8,onnx,4,1.8458,3.1481,5.3121,17.8440,398.9038,0.3984,0.2787,0.9502,0.9772
+mobilenet_ft_static_w8a16,mobilenet_ft,other,onnx,4,1.8515,14.1220,14.3357,28.4702,79.2418,0.4406,0.3607,0.9502,0.9111
+resnet50_ft_onnx_fp32,resnet50_ft,float32,onnx,4,93.9586,67.3693,71.8157,94.3276,14.5245,0.4165,0.5246,0.9502,0.9189
+resnet50_ft_static_int8,resnet50_ft,int8,onnx,4,24.0487,31.0530,32.3365,57.6941,38.6595,0.4245,0.5410,0.9502,0.8906
+baseline_hog,baseline_hog,float32,sklearn,4,0.1408,4.4755,4.6740,12.9464,248.1569,0.2897,0.3607,0.9502,0.9171
+motion features (per frame),motion,float32,opencv,4,0.0000,1.1688,1.1927,,855.5817,,,,

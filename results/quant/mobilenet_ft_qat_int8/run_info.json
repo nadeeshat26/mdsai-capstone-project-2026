@@ -1,0 +1,145 @@
+{
+  "source_run": "mobilenet_ft",
+  "seed": 42,
+  "code_version": {
+    "git_commit": "5c64da64e2bd6bede9c97fffca54e7c9b2cec710",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cuda",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cu130",
+    "torch_threads": 1,
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "device": "cuda",
+  "qat": {
+    "runs": [
+      "mobilenet_fe",
+      "mobilenet_ft"
+    ],
+    "train": {
+      "epochs": 10,
+      "patience": 4,
+      "batch_size": 64,
+      "eval_batch_size": 256,
+      "lr": 5e-05,
+      "weight_decay": 0.01,
+      "warmup_epochs": 1,
+      "num_workers": 2,
+      "amp": false
+    },
+    "freeze_ranges_after_epochs": 4,
+    "ema_momentum": 0.01
+  },
+  "train_config": {
+    "epochs": 10,
+    "patience": 4,
+    "batch_size": 64,
+    "eval_batch_size": 256,
+    "lr": 5e-05,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1,
+    "num_workers": 2,
+    "amp": false,
+    "seed": 42,
+    "target_recall": 0.95,
+    "freeze_backbone": false
+  },
+  "parameters": {
+    "total": 1512825,
+    "trainable": 1512825
+  },
+  "best_epoch": 9,
+  "best_val_pr_auc_empty": 0.5718396417606995,
+  "epochs_run": 10,
+  "early_stopped": false,
+  "pos_weight": 0.033653196377888904,
+  "steps_per_epoch": 239,
+  "run_name": "mobilenet_ft_qat_int8",
+  "variant": "qat_int8",
+  "size_mb": 1.826333,
+  "qat_float_size_mb": 6.086741,
+  "export": {
+    "fp32_path": "/content/drive/MyDrive/ctfilter/results/quant/mobilenet_ft_qat_int8/model.fp32.onnx",
+    "n_wrappers": 53,
+    "n_shared_inputs": 5,
+    "n_overrides": 101,
+    "dead_channels_zeroed": 84,
+    "float_node": "/classifier/classifier.3/Gemm",
+    "n_quantised_nodes": 53,
+    "n_bias_clipped": 0
+  },
+  "fidelity_vs_simulated_train": {
+    "corr": 0.998459966940632,
+    "max_abs_diff": 1.4936323165893555
+  },
+  "fidelity_vs_original_fp32_train": {
+    "corr": 0.5148357042912168,
+    "max_abs_diff": 21.076860427856445
+  },
+  "op_counts": {
+    "DequantizeLinear": 207,
+    "QuantizeLinear": 101,
+    "Conv": 52,
+    "HardSwish": 19,
+    "Relu": 14,
+    "GlobalAveragePool": 10,
+    "HardSigmoid": 9,
+    "Mul": 9,
+    "Add": 6,
+    "Gemm": 2,
+    "Flatten": 1
+  },
+  "settings": {
+    "per_channel": true,
+    "calibrate_method": "MinMax",
+    "activation_type": "QUInt8",
+    "weight_type": "QInt8",
+    "op_types": [
+      "Conv",
+      "Gemm"
+    ],
+    "keep_last_float": true,
+    "reduce_range": true
+  },
+  "seconds_total": 868.2,
+  "threshold": -1.7365299463272095,
+  "threshold_split": "cis_val",
+  "target_recall": 0.95,
+  "n_boot": 1000,
+  "source_threshold": -1.6971877813339233,
+  "at_source_threshold": {
+    "cis_val": {
+      "recall": 0.9445337620578779,
+      "empty_removed": 0.2776659959758551
+    },
+    "trans_val": {
+      "recall": 0.9957932692307693,
+      "empty_removed": 0.13114754098360656
+    }
+  }
+}

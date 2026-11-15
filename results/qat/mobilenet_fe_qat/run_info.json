@@ -1,0 +1,98 @@
+{
+  "source_run": "mobilenet_fe",
+  "seed": 42,
+  "code_version": {
+    "git_commit": "5c64da64e2bd6bede9c97fffca54e7c9b2cec710",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cuda",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cu130",
+    "torch_threads": 1,
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "device": "cuda",
+  "qat": {
+    "runs": [
+      "mobilenet_fe",
+      "mobilenet_ft"
+    ],
+    "train": {
+      "epochs": 10,
+      "patience": 4,
+      "batch_size": 64,
+      "eval_batch_size": 256,
+      "lr": 5e-05,
+      "weight_decay": 0.01,
+      "warmup_epochs": 1,
+      "num_workers": 2,
+      "amp": false
+    },
+    "freeze_ranges_after_epochs": 4,
+    "ema_momentum": 0.01
+  },
+  "train_config": {
+    "epochs": 10,
+    "patience": 4,
+    "batch_size": 64,
+    "eval_batch_size": 256,
+    "lr": 5e-05,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1,
+    "num_workers": 2,
+    "amp": false,
+    "seed": 42,
+    "target_recall": 0.95,
+    "freeze_backbone": false
+  },
+  "parameters": {
+    "total": 1512825,
+    "trainable": 1512825
+  },
+  "best_epoch": 10,
+  "best_val_pr_auc_empty": 0.6131720774487784,
+  "epochs_run": 10,
+  "early_stopped": false,
+  "pos_weight": 0.033653196377888904,
+  "steps_per_epoch": 239,
+  "run_name": "mobilenet_fe_qat_sim",
+  "threshold": -1.4257868528366089,
+  "threshold_split": "cis_val",
+  "target_recall": 0.95,
+  "n_boot": 1000,
+  "source_threshold": -0.9707790017127991,
+  "at_source_threshold": {
+    "cis_val": {
+      "recall": 0.9083601286173634,
+      "empty_removed": 0.40643863179074446
+    },
+    "trans_val": {
+      "recall": 0.9230769230769231,
+      "empty_removed": 0.4262295081967213
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "run_name": "resnet50_ft_static_int8",
+  "source_run": "resnet50_ft",
+  "variant": "static_int8",
+  "seed": 42,
+  "code_version": {
+    "git_commit": "5c64da64e2bd6bede9c97fffca54e7c9b2cec710",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cuda",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cu130",
+    "torch_threads": 1,
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "size_mb": 24.04866,
+  "fp32_size_mb": 93.958568,
+  "dead_channels_zeroed": 15,
+  "export_check_vs_pytorch": {
+    "corr": 0.9999999999993454,
+    "max_abs_diff": 2.9087066650390625e-05
+  },
+  "fidelity_vs_onnx_fp32_train": {
+    "corr": 0.9723099578715992,
+    "max_abs_diff": 5.9536662101745605
+  },
+  "op_counts": {
+    "DequantizeLinear": 208,
+    "QuantizeLinear": 102,
+    "Conv": 53,
+    "Relu": 49,
+    "Add": 16,
+    "MaxPool": 1,
+    "GlobalAveragePool": 1,
+    "Flatten": 1,
+    "Gemm": 1
+  },
+  "settings": {
+    "per_channel": true,
+    "calibrate_method": "MinMax",
+    "activation_type": "QUInt8",
+    "weight_type": "QInt8",
+    "op_types": [
+      "Conv",
+      "Gemm"
+    ],
+    "keep_last_float": true,
+    "reduce_range": true
+  },
+  "seconds": 322.6,
+  "threshold": -1.407516360282898,
+  "threshold_split": "cis_val",
+  "target_recall": 0.95,
+  "n_boot": 1000,
+  "source_threshold": -1.422829508781433,
+  "at_source_threshold": {
+    "cis_val": {
+      "recall": 0.9517684887459807,
+      "empty_removed": 0.4225352112676056
+    },
+    "trans_val": {
+      "recall": 0.8918269230769231,
+      "empty_removed": 0.5409836065573771
+    }
+  }
+}
