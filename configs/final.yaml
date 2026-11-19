@@ -1,0 +1,72 @@
+# Step 9: final test evaluation. Models, thresholds and rules are frozen by
+# scripts/freeze_final.py into results/final_config.json (committed before any test run);
+# scripts/evaluate_test.py refuses to run if a frozen file changed.
+base: data.yaml
+
+seed: 42
+target_recall: 0.95
+n_boot: 1000
+test_splits: [cis_test, trans_test]   # used once (Step 9)
+check_split: trans_val                 # re-scored first: must reproduce the saved scores
+check_tolerance: 1.0e-3                # max |score difference| (GPU vs GPU / CPU vs CPU)
+burst_rule: any_frame                  # keep a burst if any frame's score >= the frame threshold
+groups: [all, colour, ir_night, multi_frame]
+flash_cams: ["120", "0"]
+motion_dir: motion_test                # results/<motion_dir>/motion_features.parquet (test splits)
+val_motion_dir: motion                 # Step 7 features (check split)
+deployed: mobilenet_fe_static_int8_mixed
+
+# name -> {kind, run}: kind in hog | torch | onnx | hybrid; run = folder under results_dir.
+# Hybrids need their CNN's test scores (scored first). Thresholds come from each run's
+# metrics.json (chosen on cis_val; hybrids on out-of-fold cis_val scores).
+models:
+  baseline_hog: {kind: hog, run: baseline_hog}
+  mobilenet_fe: {kind: torch, run: mobilenet_fe}
+  mobilenet_ft: {kind: torch, run: mobilenet_ft}
+  resnet50_ft: {kind: torch, run: resnet50_ft}
+  motion_only: {kind: hybrid, run: hybrid/motion_only}
+  mobilenet_fe+has_motion: {kind: hybrid, run: hybrid/mobilenet_fe+has_motion}
+  mobilenet_ft+has_motion: {kind: hybrid, run: hybrid/mobilenet_ft+has_motion}
+  resnet50_ft+has_motion: {kind: hybrid, run: hybrid/resnet50_ft+has_motion}
+  mobilenet_fe+motion: {kind: hybrid, run: hybrid/mobilenet_fe+motion}
+  mobilenet_ft+motion: {kind: hybrid, run: hybrid/mobilenet_ft+motion}
+  resnet50_ft+motion: {kind: hybrid, run: hybrid/resnet50_ft+motion}
+  mobilenet_fe_static_int8_mixed: {kind: onnx, run: quant/mobilenet_fe_static_int8_mixed}
+  mobilenet_ft_static_int8_mixed: {kind: onnx, run: quant/mobilenet_ft_static_int8_mixed}
+  mobilenet_fe_static_int8: {kind: onnx, run: quant/mobilenet_fe_static_int8}
+  resnet50_ft_static_int8: {kind: onnx, run: quant/resnet50_ft_static_int8}   # slow on CPU
+
+# Paired comparisons on the test splits (model A - model B, same burst resamples).
+pairs:
+  # RQ1: CNNs vs the HOG baseline, CNNs against each other
+  - [mobilenet_fe, baseline_hog]
+  - [mobilenet_ft, baseline_hog]
+  - [resnet50_ft, baseline_hog]
+  - [mobilenet_ft, mobilenet_fe]
+  - [resnet50_ft, mobilenet_fe]
+  # RQ1: motion fusion
+  - [mobilenet_fe+motion, mobilenet_fe]
+  - [mobilenet_ft+motion, mobilenet_ft]
+  - [resnet50_ft+motion, resnet50_ft]
+  - [mobilenet_fe+has_motion, mobilenet_fe]
+  - [mobilenet_ft+has_motion, mobilenet_ft]
+  - [resnet50_ft+has_motion, resnet50_ft]
+  - [mobilenet_fe+motion, mobilenet_fe+has_motion]
+  - [mobilenet_ft+motion, mobilenet_ft+has_motion]
+  - [resnet50_ft+motion, resnet50_ft+has_motion]
+  - [motion_only, baseline_hog]
+  # RQ3: INT8 vs float
+  - [mobilenet_fe_static_int8_mixed, mobilenet_fe]
+  - [mobilenet_ft_static_int8_mixed, mobilenet_ft]
+  - [mobilenet_fe_static_int8, mobilenet_fe]
+  - [resnet50_ft_static_int8, resnet50_ft]
+  - [mobilenet_fe_static_int8_mixed, baseline_hog]
+
+# RQ2: seen vs unseen cameras (cis_test vs trans_test) and colour vs IR night (per split).
+rq2_models: [baseline_hog, mobilenet_fe, mobilenet_ft, resnet50_ft, mobilenet_fe_static_int8_mixed]
+
+# Step 8 criteria re-checked on test for the deployed model (size / latency from Step 8).
+criteria:
+  min_recall: 0.95
+  max_loss_pp: 3.0
+  reference: mobilenet_fe
