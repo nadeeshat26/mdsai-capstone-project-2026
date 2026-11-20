@@ -3,10 +3,12 @@
 Usage (Colab, after ``prepare_data.py --stage restore-cache``):
     python scripts/compute_motion.py --config configs/motion_colab.yaml
 
-Writes ``<results_dir>/motion/motion_features.parquet`` (one row per frame of the configured
+Writes ``<results_dir>/<output>/motion_features.parquet`` (``output`` default ``motion``; one
+row per frame of the configured
 splits: image_id, split, burst_id, frame_num, burst_len, has_motion, n_neighbours,
 changed_frac, largest_blob_frac, mean_diff), ``config.json``, ``run_info.json`` and a visual
-check figure of example *train* bursts (``results/figures/motion_train_examples.png``).
+check figure of example *train* bursts (``results/figures/motion_train_examples.png``; skipped
+when ``figure`` is null).
 Features use no labels; test splits are refused unless ``--allow-test`` (Step 9).
 """
 
@@ -162,21 +164,25 @@ def main() -> None:
     if n_err:
         log.warning("%d frames failed: %s", n_err, out_df["error"].dropna().unique()[:3])
 
-    out = Path(paths["results_dir"]) / "motion"
+    out = Path(paths["results_dir"]) / cfg.get("output", "motion")
     out.mkdir(parents=True, exist_ok=True)
     out_df.to_parquet(out / "motion_features.parquet", index=False)
-    fig = example_figure(
-        meta,
-        image_dir,
-        size,
-        p,
-        cfg["figure"],
-        Path(paths["results_dir"]) / "figures" / "motion_train_examples.png",
+    fig = (
+        example_figure(
+            meta,
+            image_dir,
+            size,
+            p,
+            cfg["figure"],
+            Path(paths["results_dir"]) / "figures" / "motion_train_examples.png",
+        )
+        if cfg.get("figure")
+        else None
     )
     write_json(cfg, out / "config.json")
     write_json(
         {
-            "run_name": "motion",
+            "run_name": cfg.get("output", "motion"),
             "code_version": code_version(),
             "hardware": hardware_info(),
             "params": p.__dict__,

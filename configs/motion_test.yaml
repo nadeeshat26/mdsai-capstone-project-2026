@@ -1,0 +1,7 @@
+# Step 9: the frozen Step 7 motion features for the test splits (parameters unchanged, from
+# motion.yaml). Run once with --allow-test; written to results/motion_test/.
+base: motion.yaml
+
+splits: [cis_test, trans_test]
+output: motion_test
+figure: null
