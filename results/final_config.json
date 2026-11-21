@@ -1,0 +1,291 @@
+{
+  "frozen_at": "2026-11-30T01:30:39+05:30",
+  "code_version": {
+    "git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575",
+    "git_dirty": true,
+    "source": "git"
+  },
+  "rules": {
+    "seed": 42,
+    "target_recall": 0.95,
+    "n_boot": 1000,
+    "test_splits": [
+      "cis_test",
+      "trans_test"
+    ],
+    "check_split": "trans_val",
+    "check_tolerance": 0.001,
+    "burst_rule": "any_frame",
+    "groups": [
+      "all",
+      "colour",
+      "ir_night",
+      "multi_frame"
+    ],
+    "flash_cams": [
+      "120",
+      "0"
+    ],
+    "motion_dir": "motion_test",
+    "val_motion_dir": "motion",
+    "deployed": "mobilenet_fe_static_int8_mixed",
+    "pairs": [
+      [
+        "mobilenet_fe",
+        "baseline_hog"
+      ],
+      [
+        "mobilenet_ft",
+        "baseline_hog"
+      ],
+      [
+        "resnet50_ft",
+        "baseline_hog"
+      ],
+      [
+        "mobilenet_ft",
+        "mobilenet_fe"
+      ],
+      [
+        "resnet50_ft",
+        "mobilenet_fe"
+      ],
+      [
+        "mobilenet_fe+motion",
+        "mobilenet_fe"
+      ],
+      [
+        "mobilenet_ft+motion",
+        "mobilenet_ft"
+      ],
+      [
+        "resnet50_ft+motion",
+        "resnet50_ft"
+      ],
+      [
+        "mobilenet_fe+has_motion",
+        "mobilenet_fe"
+      ],
+      [
+        "mobilenet_ft+has_motion",
+        "mobilenet_ft"
+      ],
+      [
+        "resnet50_ft+has_motion",
+        "resnet50_ft"
+      ],
+      [
+        "mobilenet_fe+motion",
+        "mobilenet_fe+has_motion"
+      ],
+      [
+        "mobilenet_ft+motion",
+        "mobilenet_ft+has_motion"
+      ],
+      [
+        "resnet50_ft+motion",
+        "resnet50_ft+has_motion"
+      ],
+      [
+        "motion_only",
+        "baseline_hog"
+      ],
+      [
+        "mobilenet_fe_static_int8_mixed",
+        "mobilenet_fe"
+      ],
+      [
+        "mobilenet_ft_static_int8_mixed",
+        "mobilenet_ft"
+      ],
+      [
+        "mobilenet_fe_static_int8",
+        "mobilenet_fe"
+      ],
+      [
+        "resnet50_ft_static_int8",
+        "resnet50_ft"
+      ],
+      [
+        "mobilenet_fe_static_int8_mixed",
+        "baseline_hog"
+      ]
+    ],
+    "rq2_models": [
+      "baseline_hog",
+      "mobilenet_fe",
+      "mobilenet_ft",
+      "resnet50_ft",
+      "mobilenet_fe_static_int8_mixed"
+    ],
+    "criteria": {
+      "min_recall": 0.95,
+      "max_loss_pp": 3.0,
+      "reference": "mobilenet_fe"
+    }
+  },
+  "models": {
+    "baseline_hog": {
+      "kind": "hog",
+      "run": "baseline_hog",
+      "weights": "baseline_hog/model.joblib",
+      "sha256": "977f850e0d6ecdc8426b8b563b46f32299c09e783fc6642b1233cb80cbcc75ad",
+      "size_mb": 0.140753,
+      "threshold": -0.7452231452896916,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "mobilenet_fe": {
+      "kind": "torch",
+      "run": "mobilenet_fe",
+      "weights": "mobilenet_fe/checkpoints/best.pt",
+      "sha256": "d53cecc2cd160130edbc498becce1a9ae03b912e6d0756badd58e3040ed0c1c3",
+      "size_mb": 6.208855,
+      "threshold": -0.9707790017127991,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "mobilenet_ft": {
+      "kind": "torch",
+      "run": "mobilenet_ft",
+      "weights": "mobilenet_ft/checkpoints/best.pt",
+      "sha256": "b9ceb9865337faf3fe4a3d996680c722668bc2d73b5c2720f7a8fe464b1cd14e",
+      "size_mb": 6.208855,
+      "threshold": -1.6971877813339233,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "resnet50_ft": {
+      "kind": "torch",
+      "run": "resnet50_ft",
+      "weights": "resnet50_ft/checkpoints/best.pt",
+      "sha256": "82dd08fc977234a4877e01f544592d5530aa90fc8867d5cda3443a1f2e4d53e0",
+      "size_mb": 94.357823,
+      "threshold": -1.422829508781433,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "motion_only": {
+      "kind": "hybrid",
+      "run": "hybrid/motion_only",
+      "weights": "hybrid/motion_only/model.joblib",
+      "sha256": "b44efc36635c1f583a255e91cbe414f9c978af7538e0035cac636dfcb4570e16",
+      "size_mb": 0.001438,
+      "threshold": -0.5425627525958885,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": null
+    },
+    "mobilenet_fe+has_motion": {
+      "kind": "hybrid",
+      "run": "hybrid/mobilenet_fe+has_motion",
+      "weights": "hybrid/mobilenet_fe+has_motion/model.joblib",
+      "sha256": "dfffebbed5b8c05bcdfc2b52d30d93c8f5e858059d3c196bbe20cc24feea9659",
+      "size_mb": 0.001406,
+      "threshold": -1.0912370840931795,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "mobilenet_fe"
+    },
+    "mobilenet_ft+has_motion": {
+      "kind": "hybrid",
+      "run": "hybrid/mobilenet_ft+has_motion",
+      "weights": "hybrid/mobilenet_ft+has_motion/model.joblib",
+      "sha256": "29d379d4c15dc80bca0fa480c25a8571309ab8d46592dbc4d69eb98204113660",
+      "size_mb": 0.001406,
+      "threshold": -1.1227812001709714,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "mobilenet_ft"
+    },
+    "resnet50_ft+has_motion": {
+      "kind": "hybrid",
+      "run": "hybrid/resnet50_ft+has_motion",
+      "weights": "hybrid/resnet50_ft+has_motion/model.joblib",
+      "sha256": "096f0b96090d0867a73bbd0728a07ac22b180974d8cb089cd78cb8cdf0cb404d",
+      "size_mb": 0.001406,
+      "threshold": -1.3313286287863115,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "resnet50_ft"
+    },
+    "mobilenet_fe+motion": {
+      "kind": "hybrid",
+      "run": "hybrid/mobilenet_fe+motion",
+      "weights": "hybrid/mobilenet_fe+motion/model.joblib",
+      "sha256": "3d00f085365337a4c336bc95ca145ff84e24fec35d4cf7eeaf0ca36f5077cc45",
+      "size_mb": 0.00147,
+      "threshold": -1.3384490849188564,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "mobilenet_fe"
+    },
+    "mobilenet_ft+motion": {
+      "kind": "hybrid",
+      "run": "hybrid/mobilenet_ft+motion",
+      "weights": "hybrid/mobilenet_ft+motion/model.joblib",
+      "sha256": "a410465bba38a10537aa2b9169fe9e80582d7bf6fa0c1de1f0bb87fccbff5dd8",
+      "size_mb": 0.00147,
+      "threshold": -1.3136239063728814,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "mobilenet_ft"
+    },
+    "resnet50_ft+motion": {
+      "kind": "hybrid",
+      "run": "hybrid/resnet50_ft+motion",
+      "weights": "hybrid/resnet50_ft+motion/model.joblib",
+      "sha256": "55634d9005623cef16b979bd3de9b82d7bb10770e6ca5eac7df3fce3db652930",
+      "size_mb": 0.00147,
+      "threshold": -1.4263190929080118,
+      "threshold_split": "cis_val (out-of-fold)",
+      "cnn_run": "resnet50_ft"
+    },
+    "mobilenet_fe_static_int8_mixed": {
+      "kind": "onnx",
+      "run": "quant/mobilenet_fe_static_int8_mixed",
+      "weights": "quant/mobilenet_fe_static_int8_mixed/model.onnx",
+      "sha256": "bea91cae1234471b1de474c67b2388494a6c3d2885f8cde5253f7f6f0913f18b",
+      "size_mb": 1.845811,
+      "threshold": -0.9517179727554321,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "mobilenet_ft_static_int8_mixed": {
+      "kind": "onnx",
+      "run": "quant/mobilenet_ft_static_int8_mixed",
+      "weights": "quant/mobilenet_ft_static_int8_mixed/model.onnx",
+      "sha256": "33aa5c5b644e834fa3d4cbc409e0dc54055889f736b116e5ddcaace4114223b5",
+      "size_mb": 1.845811,
+      "threshold": -1.7518653869628906,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "mobilenet_fe_static_int8": {
+      "kind": "onnx",
+      "run": "quant/mobilenet_fe_static_int8",
+      "weights": "quant/mobilenet_fe_static_int8/model.onnx",
+      "sha256": "37b4d45a863489966c9517e2022c3a3e5441a37aaa786dd3fb5cad348d151700",
+      "size_mb": 1.851456,
+      "threshold": -3.166043758392334,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    },
+    "resnet50_ft_static_int8": {
+      "kind": "onnx",
+      "run": "quant/resnet50_ft_static_int8",
+      "weights": "quant/resnet50_ft_static_int8/model.onnx",
+      "sha256": "7eada7e5a5f4fbd55cbcabd7910acefee88f27e56d62cce591a7c9b4dcd0fbd5",
+      "size_mb": 24.04866,
+      "threshold": -1.407516360282898,
+      "threshold_split": "cis_val",
+      "cnn_run": null
+    }
+  },
+  "deployed_step8_criteria": {
+    "size_ratio": 0.30333075163558193,
+    "size_ok": true,
+    "loss_pp": -1.4100000000000001,
+    "loss_ok": true,
+    "latency_ms": 4.071923496667296,
+    "latency_ok": true,
+    "all_ok": true,
+    "reference": "mobilenet_fe (PyTorch fp32 primary metric; ONNX fp32 size)",
+    "e2e_ms_median": 18.670549034141004,
+    "threads": 1
+  }
+}
