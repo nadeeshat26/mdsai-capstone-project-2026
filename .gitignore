@@ -19,8 +19,8 @@ venv/
 # Data (large; never commit)
 data/raw/*
 data/processed/*
-data/sample/
 data/sample_out/
+# data/sample/ (60 CCT20 demo images, 6.4 MB, CDLA-Permissive-1.0) is tracked for evaluators
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
@@ -34,6 +34,8 @@ data/sample_out/
 *.joblib
 results/**/checkpoints/
 results/**/*.parquet
+# exception: the deployed INT8 model (1.85 MB) so the filter / dashboard work after cloning
+!results/quant/mobilenet_fe_static_int8_mixed/model.onnx
 
 # Local overrides
 configs/*.local.yaml
