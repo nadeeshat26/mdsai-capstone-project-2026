@@ -4,9 +4,10 @@ from ctfilter.utils.version import code_version
 
 
 def test_code_version_of_this_checkout():
-    # git checkout locally; unzipped bundle (BUNDLE_INFO.json in cwd) on Colab
+    # git checkout locally; unzipped bundle (BUNDLE_INFO.json in cwd) on Colab; "unknown" for
+    # a copy without git metadata (e.g. a repository downloaded as a ZIP)
     v = code_version()
-    assert v["source"] in {"git", "bundle"}
+    assert v["source"] in {"git", "bundle", "unknown"}
     if v["source"] == "git":
         assert len(v["git_commit"]) == 40
 
