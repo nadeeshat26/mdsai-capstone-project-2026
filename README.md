@@ -1,229 +1,217 @@
 # Efficient Empty-Frame Filtering for Wildlife Camera Traps
 
-MDSAI Capstone 2026. Classifies each camera-trap image as **non-empty (keep)** or **empty (discard)**
-on the Caltech Camera Traps-20 (CCT20) benchmark, with small CPU-friendly models.
+MDSAI Capstone 2026. Classifies each camera-trap image as **non-empty (keep)** or **empty
+(discard)** on the Caltech Camera Traps-20 (CCT20) benchmark, with small models that run on a
+laptop CPU.
 
-**Operating objective:** maximise the share of empty frames removed (specificity) while keeping
-**≥ 95% of non-empty frames** (sensitivity ≥ 0.95). The threshold is chosen on validation data
-only and applied unchanged to the test sets.
+**Objective:** remove as many empty frames as possible while keeping **at least 95% of the
+frames with animals**. The decision threshold is chosen on validation data only and applied
+unchanged to the test sets.
 
-## Research questions
-- **RQ1:** How much do transfer-learned CNNs improve over a HOG baseline, and does motion fusion help further?
+**Research questions**
+- **RQ1:** How much do transfer-learned CNNs improve over a HOG baseline, and does motion
+  fusion help further?
 - **RQ2:** How large is the performance drop at unseen locations and at night?
 - **RQ3:** How much accuracy does an INT8-quantised model lose against full precision?
 
-## Label rule
-An image is **non-empty (label 1)** if it has any annotation whose category is not `empty`;
-otherwise it is **empty (label 0)**.
+**Deployed model:** MobileNetV3-Small, INT8 quantised — 1.85 MB, 4 ms per image on a laptop CPU,
+no measurable accuracy loss against the full-precision model (see [Results](#results)).
 
-## Setup
+## Quick start (CPU only, about 10 minutes, no dataset download)
+The repository contains the deployed model (`results/quant/mobilenet_fe_static_int8_mixed/`)
+and 60 demo images with labels (`data/sample/`), so everything below works straight after
+cloning.
+
+**1. Install** (Python 3.10, 3.11 or 3.12):
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/nadeeshat26/mdsai-capstone-project-2026.git
+cd mdsai-capstone-project-2026
+python3 -m venv .venv                # Windows: py -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install --upgrade pip
-# CPU-only torch wheels for local use:
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e .
+```
+
+**2. Run the tests** (about 3 minutes, synthetic data):
+
+```bash
 pytest
 ```
 
-Python 3.10–3.12 supported. On Google Colab use `requirements-colab.txt` (keeps Colab's CUDA torch).
+Expected: all tests pass (169).
 
-## Where things run
-- **Google Colab:** data download, preparation and EDA (via `notebooks/colab_runner.ipynb`), and CNN training.
-  Colab runs the same `scripts/` entry points from a zipped copy of the code; processed data and results live on
-  Google Drive (see `docs/decisions.md`).
-- **Local CPU:** development and tests, model comparison (`scripts/compare_models.py`), the batch filter;
-  later fusion, quantisation, latency benchmarks and the dashboard.
+**3. Open the dashboard:**
 
-## Data and EDA findings
-CCT20: 57,864 images from 20 cameras. Bursts come from `seq_id`; IR night frames are tagged by near-identical
-colour channels. Full analysis: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb), figures in
-[`results/figures/`](results/figures/).
+```bash
+streamlit run app/streamlit_app.py
+```
 
-- **Empty frames are the minority** (6.9% overall; 3.3% of train after re-splitting `cis_val`, because the
-  official train split has no empties). Class weighting must up-weight *empty*.
-  ([figure](results/figures/eda_class_balance_split.png))
-- **Empty share varies 1.6%–22.2% by camera**, so a model can learn the camera instead of the animal; unseen
-  (trans) locations are essential. ([figure](results/figures/eda_class_balance_location.png))
-- **Night is a shortcut risk:** 65% of non-empty frames are IR night vs 39% of empties.
-  ([figure](results/figures/eda_daynight_by_class.png))
-- **Animals are small:** the median box covers 2.6% of the frame; 9.9% cover under 1% (about 10×10 px at 96 px).
-  ([figure](results/figures/eda_bbox_size.png))
-- **Bursts:** mostly 3 frames; 9.2% of images are single-frame bursts (no motion signal); only 2 bursts mix
-  empty and animal frames. ([figure](results/figures/eda_burst_length.png))
-- **Sharpness tracks lighting, not class:** within the same lighting, empty and non-empty frames are equally
-  sharp; the blurriest well-lit frames show fogged lenses and headlight haze.
-  ([figure](results/figures/eda_blur.png))
+The browser opens http://localhost:8501 (open it by hand if not). With the default settings it
+scores the 60 demo images: **40 of 40 animals kept, 11 of 20 empty frames discarded**, about
+20 ms per image. Move the threshold slider to trade animals kept against empties removed,
+browse the kept and discarded images (wrong decisions are marked ⚠️), filter by day / IR night,
+or upload your own images in the sidebar.
 
-## Validation results
-Threshold and hyperparameters are chosen on `cis_val` (seen cameras, 10 locations) and applied
-unchanged to `trans_val` (unseen location: **a single camera**, location 125, with 61 empty
-frames; `trans_test` has 9 unseen cameras); test sets are untouched until the final evaluation. "Empty removed"
-is the share of empty frames discarded while keeping ≥ 95% of non-empty frames on `cis_val`;
-brackets are 95% bootstrap CIs resampled by burst. Full table: [`results/results_table.csv`](results/results_table.csv).
+**4. Run the batch filter** (copies images into `keep/` and `discard/`):
 
-| Model | Split | Recall (non-empty kept) | Empty removed | PR-AUC (empty) |
+```bash
+ctfilter filter --input data/sample --output data/sample_out \
+    --model results/quant/mobilenet_fe_static_int8_mixed
+```
+
+Expected: `60 images: keep 49, discard 11, error 0 (threshold -0.9517, ...)` and
+`data/sample_out/decisions.csv` (file, score, decision).
+
+*Troubleshooting:* `ctfilter: command not found` → activate the virtual environment and run
+`pip install -e .`; port 8501 busy → add `--server.port 8502`; re-running the filter into the
+same output folder → add `--force`.
+
+## How it works
+
+```
+CCT20 images ─► letterbox cache (224 / 96 px) ─► HOG + logistic regression   (baseline)
+                                               ├► MobileNetV3-Small / ResNet-50 (transfer learning)
+                                               └► motion features + fusion      (evaluated, not deployed)
+scores ─► threshold on validation (≥ 95% animals kept) ─► INT8 model ─► batch filter / dashboard
+```
+
+Full diagram: [`docs/architecture.md`](docs/architecture.md). Key choices:
+
+- **Label rule:** an image is non-empty (1) if it has any annotation whose category is not
+  `empty`, otherwise empty (0). CCT20 has no human class, so frames showing only people are
+  labelled empty.
+- **Splits:** the official CCT20 splits, except that the official training split has no empty
+  images, so `cis_val` is split 50/50 by burst and one half joins training.
+- **Images are letterboxed** (resized and padded, never cropped) so animals at the edge stay
+  visible; the filter repeats exactly the same preprocessing.
+- **One threshold rule:** each model's threshold keeps 95% of animal frames on `cis_val` and is
+  applied unchanged everywhere else.
+- **Confidence intervals resample whole bursts** (frames of one trigger are near-duplicates).
+- **Test sets used once:** models and thresholds are frozen first (`results/final_config.json`,
+  with file hashes) and scored once.
+
+## Data
+CCT20 ([LILA BC](https://lila.science/datasets/caltech-camera-traps)): 57,864 images from 20
+cameras. *cis* = cameras seen in training, *trans* = unseen cameras.
+
+| Split | Images | Empty | Cameras |
+|---|---|---|---|
+| train | 15,296 | 498 | seen |
+| cis_val | 1,741 | 497 | seen |
+| trans_val | 1,725 | 61 | 1 unseen |
+| cis_test | 15,827 | — | seen |
+| trans_test | 23,275 | — | 9 unseen |
+
+Findings from the exploratory analysis ([`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb),
+figures in `results/figures/eda_*.png`):
+- Empty frames are the minority (6.9%), and their share varies from 1.6% to 22% by camera, so a
+  model can learn the camera instead of the animal.
+- 65% of animal frames are infrared night images vs 39% of empty frames (shortcut risk).
+- Animals are small: the median bounding box covers 2.6% of the image.
+- Most bursts have 3 frames; 9% of images are single frames (no motion signal).
+
+## Results
+Primary metric: **empty frames removed** while keeping ≥ 95% of animal frames (threshold from
+`cis_val`). Brackets: 95% bootstrap confidence intervals (resampling bursts).
+
+### Validation (RQ1)
+
+| Model | cis_val: empty removed | trans_val: animals kept | trans_val: empty removed |
+|---|---|---|---|
+| HOG + logistic regression | 0.290 [0.235, 0.350] | 0.917 | 0.361 |
+| MobileNetV3-Small, frozen backbone | 0.419 [0.350, 0.493] | 0.972 | 0.328 |
+| MobileNetV3-Small, fine-tuned | 0.404 [0.335, 0.469] | 0.980 | 0.311 |
+| ResNet-50, fine-tuned | 0.417 [0.351, 0.482] | 0.919 | 0.525 |
+
+- All CNNs remove 12–13 percentage points more empty frames than HOG on seen cameras
+  (paired CIs exclude 0); the CNNs do not differ significantly from each other.
+- At the unseen camera the MobileNets keep 5–6 pp more animals than HOG; ResNet-50 removes more
+  empties but keeps only 92% of animals.
+- **Motion fusion does not help:** adding frame-differencing features to the CNN lowers empty
+  removal on seen cameras by 1–4 pp (by 4–6 pp on multi-frame bursts). Wind and shadows move in
+  half of the colour empty frames, so motion does not separate the classes.
+- Full tables: `results/results_table.csv`, `results/comparisons*.csv`.
+
+### Quantisation and CPU speed (RQ3)
+Laptop CPU (Intel i7-1355U), 1 thread, batch 1, median of 300 runs. Targets: INT8 file ≤ ⅓
+of full precision, ≤ 3 pp accuracy loss, < 50 ms per image.
+
+| Model | Size | Latency | cis_val: empty removed | Targets |
 |---|---|---|---|---|
-| HOG + logistic regression | cis_val (seen) | 0.950 | 0.290 [0.235, 0.350] | 0.597 |
-| HOG + logistic regression | trans_val (unseen) | 0.917 | 0.361 [0.189, 0.544] | 0.134 |
-| MobileNetV3-Small, frozen backbone | cis_val (seen) | 0.950 | 0.419 [0.350, 0.493] | 0.674 |
-| MobileNetV3-Small, frozen backbone | trans_val (unseen) | 0.972 | 0.328 [0.188, 0.514] | 0.425 |
-| MobileNetV3-Small, fine-tuned | cis_val (seen) | 0.950 | 0.404 [0.335, 0.469] | 0.705 |
-| MobileNetV3-Small, fine-tuned | trans_val (unseen) | 0.980 | 0.311 [0.154, 0.492] | 0.240 |
-| ResNet-50, fine-tuned | cis_val (seen) | 0.950 | 0.417 [0.351, 0.482] | 0.735 |
-| ResNet-50, fine-tuned | trans_val (unseen) | 0.919 | 0.525 [0.345, 0.706] | 0.255 |
+| MobileNet full precision (ONNX) | 6.09 MB | 4.9 ms | 0.419 | — |
+| **MobileNet INT8, first 5 blocks float (deployed)** | **1.85 MB** | **4.1 ms** | **0.433** (+1.4 pp [−0.4, 3.4]) | **all met** |
+| MobileNet INT8, all layers | 1.85 MB | 5.2 ms | 0.040 | ✗ accuracy |
+| MobileNet INT8, quantisation-aware training | 1.85 MB | 4.0 ms | 0.358 | ✗ accuracy |
+| ResNet-50 INT8 | 24.0 MB | 52.3 ms | 0.425 | ✗ latency |
 
-Differences below are paired burst-bootstrap 95% CIs of model minus HOG (same resamples for both
-models, each at its own threshold), from [`results/comparisons.csv`](results/comparisons.csv)
-(`python scripts/compare_models.py --config configs/compare.yaml`).
-
-- **Seen cameras:** all three CNNs remove 12–13 percentage points more empty frames than HOG at
-  the same 95% recall (e.g. MobileNet frozen +0.129 [0.078, 0.180]); the three CNNs are not
-  significantly different from each other on this metric.
-- **Unseen camera (`trans_val`):** at the threshold carried over from `cis_val`, the MobileNets keep
-  significantly more animals than HOG (recall +0.055 [0.032, 0.079] frozen, +0.062 [0.042, 0.085]
-  fine-tuned) while removing a similar share of empties (differences not significant, 61 empties).
-  ResNet-50 removes more empties (0.525) but keeps 5–6 pp fewer animals than the MobileNets
-  (recall 0.919; 0.837 on colour frames). The frozen MobileNet ranks this camera's frames best
-  (PR-AUC empty 0.425 vs HOG 0.134, +0.290 [0.105, 0.465]).
-- **Night (IR):** on seen cameras fine-tuning helps at night (empty removed +0.110 [0.038, 0.187]
-  fine-tuned MobileNet, +0.082 ResNet-50 vs HOG) but the frozen ImageNet backbone does not
-  (+0.004 [−0.041, 0.044]); its gain is all in colour frames (+0.250). At the unseen camera only
-  12 IR-night empties exist: HOG, MobileNet frozen and ResNet-50 remove none, MobileNet fine-tuned 3.
-- `cis_val` is used for early stopping/C, threshold and reporting, so its numbers are optimistic
-  for every model; the test sets (final step) give unbiased estimates.
-
-Details: [`results/baseline_hog/`](results/baseline_hog/), [`results/mobilenet_fe/`](results/mobilenet_fe/),
-[`results/mobilenet_ft/`](results/mobilenet_ft/), [`results/resnet50_ft/`](results/resnet50_ft/);
-training curves in `results/figures/cnn_*_history.png`.
-
-### Motion fusion (Step 7)
-Motion features come from frame differencing within a burst (`features/motion.py`; masks checked
-on train bursts in [`results/figures/motion_train_examples.png`](results/figures/motion_train_examples.png)).
-Fusion = logistic regression on the CNN logit + motion features + `has_motion`, fitted with
-5-fold cross-fitting by burst on `cis_val` (threshold and `cis_val` numbers from out-of-fold
-scores) and refitted on all of `cis_val` for `trans_val`. Paired CIs (model − CNN alone) from
-[`results/comparisons_hybrid.csv`](results/comparisons_hybrid.csv).
-
-| Model | cis_val empty removed | cis_val multi-frame | trans_val recall | trans_val empty removed | trans_val PR-AUC (empty) |
-|---|---|---|---|---|---|
-| Motion only | 0.127 | 0.020 | 0.998 | 0.377 | 0.426 |
-| MobileNet frozen | 0.419 | 0.377 | 0.972 | 0.328 | 0.425 |
-| MobileNet frozen + motion | 0.386 | 0.320 | 0.990 | 0.328 | 0.488 |
-| MobileNet fine-tuned | 0.404 | 0.386 | 0.980 | 0.311 | 0.240 |
-| MobileNet fine-tuned + motion | 0.396 | 0.348 | 0.986 | 0.361 | 0.397 |
-| ResNet-50 | 0.417 | 0.388 | 0.919 | 0.525 | 0.255 |
-| ResNet-50 + motion | 0.380 | 0.327 | 0.954 | 0.426 | 0.363 |
-
-- **Motion does not improve the CNNs on seen cameras.** Empty removed falls by 0.8–3.6 pp
-  overall and by 3.8–6.1 pp on multi-frame frames (all three CIs below zero there); PR-AUC
-  (threshold-free) is unchanged (differences −0.011 to +0.007, n.s.).
-- **Why:** half of the colour empty frames contain motion too (wind, shadows — whatever
-  triggered the camera): 50% of colour empties vs 67% of colour animal frames have any change.
-  At night empties are mostly still (16% vs 62%), and there motion helps the frozen MobileNet
-  (+2.9 pp empty removed [0.7, 6.1]) but costs 9.1 pp in colour frames; one global model and
-  threshold cannot use both.
-- **Motion alone** removes only 2% of empties on multi-frame frames: what it removes overall is
-  mostly single-frame frames, i.e. the `has_motion` indicator, which is tied to the label by how
-  CCT20 was assembled (single-frame frames are sequences with missing frames: 33% of `trans_val`
-  empties vs 0.06% of its animal frames).
-- **Unseen camera:** with motion the CNNs keep more animals at the carried-over threshold
-  (recall +0.7 to +3.5 pp, CIs > 0) and rank better (PR-AUC empty +0.06 to +0.16), but most of
-  that comes from `has_motion` alone; motion beyond the indicator is significant only for
-  ResNet-50 (+0.046 [0.013, 0.083]). Empty-removed differences are not significant (61 empties).
-- **Conclusion for RQ1 (validation):** motion fusion is not carried forward as the deployed model;
-  the CNN alone goes to quantisation (Step 8). The fusion models stay frozen as they are and are
-  reported once on the test sets (Step 9) to answer RQ1.
-
-### Quantisation and CPU efficiency (Step 8)
-ONNX export + ONNX Runtime quantisation (`models/quantize.py`, `models/qat.py`); every
-quantised model gets its own threshold on `cis_val`. Latency: laptop i7-1355U, batch 1,
-1 thread, median of 300 runs after 20 warm-up runs (`scripts/benchmark.py`,
-[`results/efficiency.csv`](results/efficiency.csv)); paired CIs vs the FP32 ONNX model from
-[`results/comparisons_quant.csv`](results/comparisons_quant.csv).
-
-| Model (MobileNet frozen = fe) | Size (MB) | vs FP32 | Latency (ms) | cis_val empty removed | Loss (pp) | trans_val recall | Criteria |
-|---|---|---|---|---|---|---|---|
-| FP32 (ONNX) | 6.09 | 1.00× | 4.9 | 0.419 | — | 0.972 | — |
-| **INT8 mixed: blocks 0–4 float (PTQ)** | **1.85** | **0.30×** | **4.1** | **0.433** | **−1.4** [−3.4, 0.4] | 0.960 | **all met** |
-| INT8, all layers (PTQ) | 1.85 | 0.30× | 5.2 | 0.040 | 37.8 | 0.995 | ✗ accuracy |
-| INT8 QAT v1 (all layers) | 1.83 | 0.30× | 5.1 | 0.324 | 9.5 [4.3, 14.3] | 0.967 | ✗ accuracy |
-| INT8 QAT v2 (blocks 0–4 float, learned ranges) | 1.85 | 0.30× | 4.0 | 0.358 | 6.0 [1.1, 10.9] | 0.989 | ✗ accuracy |
-| W8A16 (16-bit activations) | 1.85 | 0.30× | 15.2 | 0.392 | 2.6 | 0.978 | met (computed in float) |
-| Dynamic INT8 (FC layers only) | 4.33 | 0.71× | 4.8 | 0.417 | 0.2 | 0.972 | ✗ size |
-| Float16 | 3.07 | 0.50× | 14.7 | 0.415 | 0.4 | 0.973 | ✗ size |
-| ResNet-50 INT8 (PTQ) | 24.0 | 0.26× | 52.3 | 0.425 | −0.8 | 0.891 | ✗ latency (28.8 ms at 4 threads) |
-
-Criteria: size ≤ ⅓ of FP32, ≤ 3 pp loss on the primary metric, < 50 ms per image. Fine-tuned
-MobileNet: INT8 mixed 0.398 vs 0.404 FP32 (0.6 pp loss, all criteria met).
-
-- **Plain post-training INT8 collapses MobileNetV3** (both MobileNets, also with 7-bit
-  weights). The cause is a few early layers: quantising *only* the stem conv drops agreement
-  with FP32 to r = 0.27 (fe) / 0.10 (ft), block 1 to 0.58 / 0.13, block 4 to 0.87 / 0.90, while
-  every block from 5 on stays ≥ 0.99 (label-free, train images,
-  `results/quant/mobilenet_*_sensitivity.csv`). Per-tensor 8-bit activations cannot represent
-  the early tensors (stem output ±67 feeding hard-swish, which bends in [−3, 3]).
-- **Deployed: INT8 mixed precision.** The first five blocks (16 of 54 layers, 1.6% of the
-  weights) stay float, everything else is INT8 with percentile-calibrated ranges. No
-  retraining; 3.3× smaller and 17% faster than FP32 (the float early layers avoid
-  quantise / dequantise steps at high resolution). No measurable accuracy change on `cis_val`
-  (empty removed +1.4 pp [−0.4, 3.4], PR-AUC +0.002 [−0.008, 0.011]). At the unseen camera its
-  scores drift a little: recall −1.2 pp [−2.1, −0.4] (0.960) and more empties removed
-  (+21 pp, 61 empties).
-- **QAT did not beat it.** Quantisation-aware training (exact simulation of ORT's INT8
-  arithmetic; ORT file vs simulation r ≈ 0.997) recovered PR-AUC but not the 95%-recall
-  metric: −7.4 pp [−12.9, −2.1] vs the mixed PTQ model with the same float layers.
-- **ResNet-50 quantises well** (ReLU network: −0.8 pp) but is 13× slower than the MobileNet.
-- An ONNX run folder works directly with the batch filter:
-  `ctfilter filter --model results/quant/mobilenet_fe_static_int8_mixed ...`. On the 60-image
-  demo sample it keeps all 40 animals and discards 11 of 20 empties in 1.6 s (PyTorch FP32:
-  8 of 20, 5.7 s).
+- Plain INT8 breaks MobileNetV3: the first few layers produce values that 8-bit numbers cannot
+  represent precisely enough. Keeping the first five blocks in full precision (1.6% of the
+  weights) removes the loss, without retraining, and is faster than the full-precision model.
+- Quantisation-aware training did not reach the same accuracy at the 95% operating point.
 
 ![Accuracy vs latency](results/figures/efficiency_tradeoff.png)
 
-## Batch filter
-Sort a folder of images into `keep/` and `discard/` with a trained model (CPU by default):
+### Test sets (RQ1–RQ3)
+Pending: the one-time test evaluation is running; results will appear here and in
+`results/summary.md`.
 
-```bash
-ctfilter filter --input path/to/images --output path/to/filtered --model results/mobilenet_fe
-```
+## Using the filter and the dashboard
+**Batch filter** — `ctfilter filter --input <folder> --output <folder> --model <run folder>
+[--threshold <logit>]`:
+- Images are **copied**, never moved; `decisions.csv` lists file, score and decision; unreadable
+  files are reported as `error` and copied to `keep/`.
+- The threshold defaults to the model's validation threshold; a lower value keeps more images.
+- `--model` accepts the deployed INT8 folder (in the repository) or a PyTorch training run folder
+  (its `checkpoints/best.pt` is not in the repository because of its size).
 
-- `--model` is a training run folder; the architecture, image size and preprocessing come from
-  its `config.json`, the weights from `checkpoints/best.pt` (git-ignored: copy it from Drive
-  `MyDrive/ctfilter/results/<run>/checkpoints/`), and the threshold from `run_info.json`.
-  `--threshold <logit>` overrides it (lower = keep more). A quantised run folder with a
-  `model.onnx` (e.g. `results/quant/mobilenet_fe_static_int8_mixed`, the deployed INT8 model)
-  runs with ONNX Runtime on CPU instead, with its own threshold.
-- Images are **copied** (input untouched), keeping sub-folder paths. `decisions.csv` lists
-  `file, score, decision`; `filter_info.json` records model, threshold and counts. Unreadable
-  files get decision `error` and go to `keep/`. Re-running into the same folder needs `--force`.
-- Preprocessing repeats the training cache exactly (`data.cache.model_input`), so scores match
-  the validation scores the threshold was chosen on; `scripts/check_filter.py` verifies this on
-  original validation images (Colab cell 6a): on 261 `trans_val` images (all 61 empties + 200
-  animals) the largest score difference was 5.9e-05 (GPU training vs CPU filter) and no
-  keep/discard decision changed, for all three CNNs.
-- A small demo folder (40 animals + 20 empties from unseen cameras, with `labels.csv`) is made
-  by `scripts/make_sample.py` (Colab cell 6b) and goes in `data/sample/` (git-ignored).
-  With `results/mobilenet_fe` it keeps all 40 animals and discards 8 of the 20 empties
-  (none of the 4 IR-night empties), in 5.7 s on a laptop CPU.
+**Dashboard** — `streamlit run app/streamlit_app.py`:
+- Score a folder, upload images, or open the output of a `ctfilter filter` run.
+- Live threshold slider; with a `labels.csv` (columns `file`, `label`) it shows animals kept,
+  empty frames removed, precision and a confusion matrix.
+- Galleries of kept and discarded images, day / IR-night and camera filters, CSV download.
 
-Pipeline diagram: [`docs/architecture.md`](docs/architecture.md).
+![Dashboard](results/figures/app_review_discarded.png)
+
+## Reproducing all results
+The full pipeline downloads the CCT20 dataset (about 6 GB) and trains the CNNs on a GPU. It was
+run on **Google Colab (free T4)** with [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb):
+build the code bundle with `python scripts/make_colab_bundle.py`, upload it to
+`MyDrive/ctfilter/`, and run the notebook's sections in order (they use the
+`configs/*_colab.yaml` configs: same settings, Colab paths). Locally, use the plain configs:
+
+| Stage | Command |
+|---|---|
+| Data | `python scripts/prepare_data.py --config configs/data.yaml --stage download` (then `verify`, `cache`, `table`) |
+| Exploratory analysis | `python scripts/run_eda.py --config configs/data.yaml` |
+| HOG baseline | `python scripts/train_baseline.py --config configs/baseline.yaml` |
+| CNNs (GPU) | `python scripts/train_cnn.py --config configs/mobilenet_fe.yaml` (also `mobilenet_ft.yaml`, `resnet50.yaml`) |
+| Model comparison | `python scripts/compare_models.py --config configs/compare.yaml` |
+| Motion fusion | `python scripts/compute_motion.py --config configs/motion.yaml`, then `python scripts/train_hybrid.py --config configs/hybrid.yaml` |
+| Quantisation | `python scripts/quantize.py --config configs/quant.yaml`, `python scripts/train_qat.py --config configs/quant.yaml --variants qat qat2` |
+| CPU benchmark | `python scripts/benchmark.py` |
+| Test evaluation | `python scripts/freeze_final.py --config configs/final.yaml`, `python scripts/compute_motion.py --config configs/motion_test.yaml --allow-test`, `python scripts/evaluate_test.py score --config configs/final.yaml`, `python scripts/evaluate_test.py report --config configs/final.yaml`, `python scripts/error_analysis.py --config configs/final.yaml` |
+
+Every run writes its config, code version, seed, hardware and metrics to `results/<run>/`.
+Seeds (42), library versions, hardware and hyperparameters:
+[`docs/reproducibility_checklist.md`](docs/reproducibility_checklist.md).
 
 ## Repository layout
 
 ```
-configs/        YAML configs (no hard-coded paths)
-src/ctfilter/   package: data, features, models, evaluation, utils, cli
-scripts/        thin entry points
-notebooks/      EDA, error analysis, Colab training launcher
-app/            Streamlit review dashboard
-tests/          pytest
-docs/           architecture, decisions, reproducibility checklist
-data/           raw/ and processed/ (git-ignored)
-results/        per-run outputs and figures
+app/            Streamlit dashboard
+configs/        YAML configs (one per stage; *_colab.yaml = Colab paths)
+data/sample/    60 demo images + labels.csv (the dataset itself is downloaded, not stored)
+docs/           architecture diagram, reproducibility checklist
+notebooks/      01_eda, 02_error_analysis, colab_runner
+results/        metrics, comparisons, figures; deployed INT8 model in results/quant/
+scripts/        one entry point per stage
+src/ctfilter/   package: data, features, models, evaluation, analysis, cli, review
+tests/          pytest suite
 ```
 
-## Status
-Work in progress — see the progress tracker in `CLAUDE.md`.
+## Data licence and citation
+CCT20 images and annotations: LILA BC, Community Data License Agreement – Permissive 1.0
+(https://cdla.dev/permissive-1-0/). Please cite: Sara Beery, Grant Van Horn, Pietro Perona.
+*Recognition in Terra Incognita.* ECCV 2018.
