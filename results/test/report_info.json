@@ -1,0 +1,27 @@
+{
+  "code_version": {
+    "git_commit": "2c57ec5f488c7003399f87c4c18fc1642dd3c70b",
+    "git_dirty": true,
+    "source": "git"
+  },
+  "n_boot": 1000,
+  "models": [
+    "baseline_hog",
+    "mobilenet_fe",
+    "mobilenet_ft",
+    "resnet50_ft",
+    "motion_only",
+    "mobilenet_fe+has_motion",
+    "mobilenet_ft+has_motion",
+    "resnet50_ft+has_motion",
+    "mobilenet_fe+motion",
+    "mobilenet_ft+motion",
+    "resnet50_ft+motion",
+    "mobilenet_fe_static_int8_mixed",
+    "mobilenet_ft_static_int8_mixed",
+    "mobilenet_fe_static_int8",
+    "resnet50_ft_static_int8"
+  ],
+  "missing": [],
+  "seconds": 1469.3
+}

@@ -1,0 +1,53 @@
+{
+  "model": "mobilenet_ft",
+  "kind": "torch",
+  "run": "mobilenet_ft",
+  "weights": "mobilenet_ft/checkpoints/best.pt",
+  "sha256": "b9ceb9865337faf3fe4a3d996680c722668bc2d73b5c2720f7a8fe464b1cd14e",
+  "size_mb": 6.208855,
+  "threshold": -1.6971877813339233,
+  "threshold_split": "cis_val",
+  "cnn_run": null,
+  "check": {
+    "split": "trans_val",
+    "n": 1725,
+    "max_abs_diff": 8.392333984375e-05
+  },
+  "n_frames": {
+    "trans_test": 23275,
+    "cis_test": 15827
+  },
+  "code_version": {
+    "git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cpu",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cpu",
+    "torch_threads": 1,
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cpu",
+      "torchvision": "0.29.1+cpu",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "seconds": 821.1
+}

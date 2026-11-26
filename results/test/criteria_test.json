@@ -1,0 +1,48 @@
+{
+  "deployed": "mobilenet_fe_static_int8_mixed",
+  "reference": "mobilenet_fe",
+  "splits": {
+    "cis_test": {
+      "recall": 0.9429234655560865,
+      "recall_ci": [
+        0.9364187015631468,
+        0.9493791137391573
+      ],
+      "recall_ok": false,
+      "empty_removed": 0.4915254237288136,
+      "loss_pp": -2.457627118644068,
+      "loss_pp_ci": [
+        -3.843607788892038,
+        -1.254969704335148
+      ],
+      "loss_ok": true
+    },
+    "trans_test": {
+      "recall": 0.941898869609713,
+      "recall_ci": [
+        0.9366902335177026,
+        0.9471444800159171
+      ],
+      "recall_ok": false,
+      "empty_removed": 0.266029246344207,
+      "loss_pp": -5.061867266591677,
+      "loss_pp_ci": [
+        -6.644709171768598,
+        -3.5886221587356277
+      ],
+      "loss_ok": true
+    }
+  },
+  "step8_size_latency": {
+    "size_ratio": 0.30333075163558193,
+    "size_ok": true,
+    "loss_pp": -1.4100000000000001,
+    "loss_ok": true,
+    "latency_ms": 4.071923496667296,
+    "latency_ok": true,
+    "all_ok": true,
+    "reference": "mobilenet_fe (PyTorch fp32 primary metric; ONNX fp32 size)",
+    "e2e_ms_median": 18.670549034141004,
+    "threads": 1
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "model": "resnet50_ft+motion",
+  "kind": "hybrid",
+  "run": "hybrid/resnet50_ft+motion",
+  "weights": "hybrid/resnet50_ft+motion/model.joblib",
+  "sha256": "55634d9005623cef16b979bd3de9b82d7bb10770e6ca5eac7df3fce3db652930",
+  "size_mb": 0.00147,
+  "threshold": -1.4263190929080118,
+  "threshold_split": "cis_val (out-of-fold)",
+  "cnn_run": "resnet50_ft",
+  "check": {
+    "split": "trans_val",
+    "n": 1725,
+    "max_abs_diff": 0.0
+  },
+  "n_frames": {
+    "trans_test": 23275,
+    "cis_test": 15827
+  },
+  "code_version": {
+    "git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575",
+    "git_dirty": true,
+    "source": "bundle"
+  },
+  "hardware": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_count": 2,
+    "colab": true,
+    "device": "cpu",
+    "numpy": "2.4.6",
+    "torch": "2.14.1+cpu",
+    "torch_threads": 1,
+    "libraries": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "pyarrow": "23.0.1",
+      "scikit-learn": "1.6.1",
+      "scikit-image": "0.25.2",
+      "opencv-python-headless": "5.0.0.93",
+      "opencv-python": "5.0.0.93",
+      "Pillow": "11.3.0",
+      "matplotlib": "3.10.0",
+      "torch": "2.14.1+cpu",
+      "torchvision": "0.29.1+cpu",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "seconds": 1.4
+}

@@ -1,0 +1,15 @@
+{"time": "2026-11-30T04:14:29+00:00", "model": "baseline_hog", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T04:32:23+00:00", "model": "mobilenet_fe", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T04:46:04+00:00", "model": "mobilenet_ft", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:21:34+00:00", "model": "resnet50_ft", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:27:36+00:00", "model": "mobilenet_fe_static_int8_mixed", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:32:58+00:00", "model": "mobilenet_ft_static_int8_mixed", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:04+00:00", "model": "mobilenet_fe_static_int8", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:06+00:00", "model": "motion_only", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:08+00:00", "model": "mobilenet_fe+has_motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:10+00:00", "model": "mobilenet_ft+has_motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:12+00:00", "model": "resnet50_ft+has_motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:14+00:00", "model": "mobilenet_fe+motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:15+00:00", "model": "mobilenet_ft+motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T08:40:17+00:00", "model": "resnet50_ft+motion", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}
+{"time": "2026-11-30T09:56:40+00:00", "model": "resnet50_ft_static_int8", "force": false, "code_version": {"git_commit": "7ccb6467fea24cab671f99d5cb5db90e59f45575", "git_dirty": true, "source": "bundle"}}

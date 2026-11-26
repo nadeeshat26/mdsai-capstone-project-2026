@@ -1,0 +1,13 @@
+{
+  "models": [
+    "mobilenet_fe_static_int8_mixed",
+    "resnet50_ft"
+  ],
+  "small_frac": 0.01,
+  "blur_quantile": 0.1,
+  "blur_thresholds": {
+    "colour": 485.23468084745326,
+    "ir_night": 277.49095361826465
+  },
+  "n_train_sharpness": 3000
+}
