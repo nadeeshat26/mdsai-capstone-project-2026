@@ -14,8 +14,15 @@ unchanged to the test sets.
 - **RQ2:** How large is the performance drop at unseen locations and at night?
 - **RQ3:** How much accuracy does an INT8-quantised model lose against full precision?
 
-**Deployed model:** MobileNetV3-Small, INT8 quantised — 1.85 MB, 4 ms per image on a laptop CPU,
-no measurable accuracy loss against the full-precision model (see [Results](#results)).
+**Deployed model:** MobileNetV3-Small, INT8 quantised: 1.85 MB, 4 ms per image on a laptop CPU, with
+no loss in ranking quality against the full-precision model.
+
+**On the test sets** (used once, after freezing the models), keeping a whole burst when any of its
+frames passes the threshold:
+- seen cameras: **95.8%** of animal frames kept, **46%** of empty frames removed;
+- unseen cameras: **96.1%** of animal frames kept, **24%** of empty frames removed.
+
+See [Results](#results) and [Limitations](#limitations).
 
 ## Quick start (CPU only, about 10 minutes, no dataset download)
 The repository contains the deployed model (`results/quant/mobilenet_fe_static_int8_mixed/`)
@@ -154,8 +161,64 @@ of full precision, ≤ 3 pp accuracy loss, < 50 ms per image.
 ![Accuracy vs latency](results/figures/efficiency_tradeoff.png)
 
 ### Test sets (RQ1–RQ3)
-Pending: the one-time test evaluation is running; results will appear here and in
-`results/summary.md`.
+- **Test sets:** `cis_test` has 15,827 images from seen cameras; `trans_test` has 23,275 images
+  from 9 unseen cameras. Empty frames are 7.5% of each.
+- **Scored once:** models and thresholds were frozen first (`results/final_config.json`, with
+  file hashes). Before scoring, each model had to reproduce its saved validation scores.
+- **Full write-up:** [`results/summary.md`](results/summary.md). All tables:
+  `results/test/summary_tables.md`.
+
+| Model | cis_test: animals kept | cis_test: empty removed | trans_test: animals kept | trans_test: empty removed |
+|---|---|---|---|---|
+| HOG + logistic regression | 91.7% | 32.0% [27.6, 36.0] | 76.6% | 41.1% |
+| MobileNetV3, frozen backbone | 95.0% | 46.7% [41.9, 51.4] | 95.6% | 21.5% |
+| ResNet-50, fine-tuned | 95.7% | 48.9% [43.9, 53.7] | 95.9% | 24.7% |
+| CNN + motion fusion (MobileNet) | 96.8% | 38.9% | 97.7% | 17.4% |
+| **Deployed INT8 MobileNet, per frame** | 94.3% | 49.2% [44.2, 53.9] | 94.2% | 26.6% [23.6, 29.7] |
+| **Deployed INT8 MobileNet, per burst** | **95.8%** | **46.4%** [41.3, 51.2] | **96.1%** | **23.6%** [20.6, 26.7] |
+
+**RQ1: CNNs vs HOG, and motion fusion**
+- At seen cameras, CNNs remove 15–17 pp more empty frames than HOG and also keep more animals.
+- At unseen cameras, HOG's threshold breaks down: it keeps only 77% of animals.
+- CNNs roughly double the ranking quality (PR-AUC) on both test sets.
+- Motion fusion keeps slightly more animals but removes 1–8 pp fewer empty frames, so it does
+  not improve the filter.
+
+**RQ2: unseen cameras and night**
+- Recall holds at unseen cameras, but the share of empty frames removed falls from 49% to 27%.
+- IR night is the hardest condition: 19% of night empty frames are removed at seen cameras, and
+  only 4% at unseen ones.
+
+**RQ3: INT8 vs full precision**
+- Ranking quality is unchanged (PR-AUC within 0.01).
+- Within that, the deployed INT8 model's threshold is a little more aggressive: +2.5 / +5.1 pp
+  empty frames removed, −0.7 / −1.4 pp animals kept.
+- The fully quantised MobileNetV3 collapses on test too (4% / 0.5% of empty frames removed).
+
+**Success criteria**
+- **Size, speed and INT8 loss are met:** 0.30× size, 4.1 ms per image, no accuracy loss.
+- **95% of animals kept is met with the burst rule:** 95.8% and 96.1%, CIs above 95%.
+- **Per frame it is missed narrowly:** 94.3% and 94.2%.
+
+**Most missed animals** are squirrels (30% missed) and birds (18%), mostly in daytime colour
+frames, plus animals so close to the lens that they are blurred.
+
+Error galleries: `results/figures/test_errors_*.png`, `notebooks/02_error_analysis.ipynb`.
+
+![Missed animals by likely cause](results/figures/test_errors_mobilenet_fe_static_int8_mixed_missed_animal.png)
+
+### Limitations
+- **IR night at unseen cameras is almost unsolved.** About 4% of those empty frames are removed,
+  and colour frames carry most of the missed animals.
+- **Little data for choosing the threshold.**
+  - The threshold comes from `cis_val`, which has 1,244 animal frames.
+  - Unseen cameras were represented on validation by a single camera.
+  - Frame-level recall on test came out 0.7 pp under the target.
+- **Empty frames are only 7.5% of CCT20.** At 95% recall, the discard pile still contains more
+  animal frames than empty ones, so it should be spot-checked. The filter pays off most on
+  cameras with many empty triggers (wind, vegetation).
+- **"Empty" means "no animal".** CCT20 has no human class, so frames with only people are
+  labelled empty. Vehicles count as non-empty.
 
 ## Using the filter and the dashboard
 **Batch filter** — `ctfilter filter --input <folder> --output <folder> --model <run folder>
@@ -163,6 +226,8 @@ Pending: the one-time test evaluation is running; results will appear here and i
 - Images are **copied**, never moved; `decisions.csv` lists file, score and decision; unreadable
   files are reported as `error` and copied to `keep/`.
 - The threshold defaults to the model's validation threshold; a lower value keeps more images.
+- Decisions are **per image**, because a plain folder has no burst information. The burst rule
+  in the test results used the dataset's sequence IDs.
 - `--model` accepts the deployed INT8 folder (in the repository) or a PyTorch training run folder
   (its `checkpoints/best.pt` is not in the repository because of its size).
 

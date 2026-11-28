@@ -50,7 +50,15 @@ versions and metrics to `results/<run>/` (`config.json`, `run_info.json`, `metri
 - [x] Bursts from `seq_id` (timestamp fallback, 3 s gap, implemented and tested, not needed).
 - [x] Thresholds chosen on `cis_val` only (≥ 95% non-empty recall); test splits refused by
   every script except Step 9, which scores them once after freezing (`results/final_config.json`).
-- [ ] Test-set results (Step 9) — pending.
+- [x] **Test-set results (Step 9).**
+  - Models frozen 2026-11-29 20:00 UTC (`results/final_config.json`, sha256 per weight file).
+  - Scored once from 2026-11-30 04:14 UTC (`results/test/runs.jsonl`, no `--force`).
+  - Each model reproduced its saved `trans_val` scores first: max |diff| 8.4e-05 for the
+    CNNs, 0 for ONNX and HOG.
+  - Fusion models were saved with scikit-learn 1.5.2 and loaded with 1.6.1 on Colab
+    (`InconsistentVersionWarning`); their check matched to 2e-15.
+  - The report is re-run locally from the saved scores
+    (`evaluate_test.py report`, 1,000 burst-bootstrap resamples).
 
 ## Preprocessing
 - [x] Letterbox resize (long side, black padding, no crop) to 224 px (CNNs, motion) and 96 px
