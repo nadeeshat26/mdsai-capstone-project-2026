@@ -133,6 +133,7 @@ def test_score_folder_matches_batch_filter(tmp_path):
 
 
 def test_streamlit_app_runs_headless(tmp_path):
+    pytest.importorskip("streamlit")  # in requirements.txt; not preinstalled on Colab
     from streamlit.testing.v1 import AppTest
 
     run = _onnx_run(tmp_path)

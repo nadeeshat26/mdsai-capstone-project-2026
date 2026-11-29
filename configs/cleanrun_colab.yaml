@@ -1,0 +1,26 @@
+# Step 11 clean-run test on a fresh Colab session (notebooks/colab_runner.ipynb, Section 11).
+# Same settings as the HOG baseline, but every output goes to a fresh folder on the VM disk:
+# the dataset is downloaded again from LILA, the cache and metadata table are rebuilt from
+# scratch, and nothing on Drive is read or overwritten. scripts/check_clean_run.py then
+# compares the outputs with the original run.
+base: [baseline.yaml, data_colab.yaml]
+
+paths:
+  raw_dir: /content/cleanrun/data/raw
+  annotations_root: /content/cleanrun/data/raw/annotations
+  images_root: /content/cleanrun/data/raw/images
+  downloads_dir: /content/cleanrun/data/downloads
+  processed_dir: /content/cleanrun/data/processed
+  cache_dir: /content/cleanrun/data/cache
+  results_dir: /content/cleanrun/results
+
+downloads:
+  - name: annotations
+    url: https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_annotations.tar.gz
+    extract_to: /content/cleanrun/data/raw/annotations
+  - name: images
+    url: https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz
+    extract_to: /content/cleanrun/data/raw/images
+
+cache:
+  sizes: [96]                 # the HOG baseline only needs the 96 px cache
