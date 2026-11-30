@@ -4,6 +4,9 @@ MDSAI Capstone 2026. Classifies each camera-trap image as **non-empty (keep)** o
 (discard)** on the Caltech Camera Traps-20 (CCT20) benchmark, with small models that run on a
 laptop CPU.
 
+**Status:** final release `v1.0-final`. A fresh clone and a fresh dataset download reproduce
+the results exactly ([reproducibility checklist](docs/reproducibility_checklist.md)).
+
 **Objective:** remove as many empty frames as possible while keeping **at least 95% of the
 frames with animals**. The decision threshold is chosen on validation data only and applied
 unchanged to the test sets.

@@ -114,8 +114,14 @@ versions and metrics to `results/<run>/` (`config.json`, `run_info.json`, `metri
   - `ctfilter filter` on `data/sample` printed exactly the README line (keep 49, discard 11).
   - The dashboard started, and its default page showed 40 of 40 animals kept and 11 of 20
     empty frames discarded, no exceptions.
-- [ ] **Clean run, fresh Colab session** (`colab_runner.ipynb` Section 11):
-  - clone from GitHub;
-  - download from LILA, verify, build the cache and table;
-  - train and evaluate the HOG baseline;
-  - compare with the original outputs (`scripts/check_clean_run.py`).
+- [x] **Clean run, fresh Colab session (2026-11-30, `colab_runner.ipynb` Section 11):**
+  - Cloned from GitHub; installed; `pytest`: 170 passed, 1 skipped (dashboard test, Streamlit
+    is not on Colab).
+  - Dataset downloaded again from LILA: both archives match the original size and sha256.
+  - Verify, cache and table rebuilt: all 57,864 images, with identical splits, labels, bursts
+    and night / low-light tags (channel_diff difference 0.0).
+  - HOG baseline trained and evaluated: same C (1e-4), same threshold (−0.7452), per-image
+    scores identical (max |diff| 0.0, 0 decision flips), metrics identical
+    (`scripts/check_clean_run.py`: CLEAN RUN: PASS).
+  - The first attempt failed only because the clean-run config built just the 96 px cache
+    (see Preprocessing above). It was fixed and re-run.
