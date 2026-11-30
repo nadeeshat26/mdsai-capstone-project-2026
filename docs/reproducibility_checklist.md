@@ -63,6 +63,10 @@ versions and metrics to `results/<run>/` (`config.json`, `run_info.json`, `metri
 ## Preprocessing
 - [x] Letterbox resize (long side, black padding, no crop) to 224 px (CNNs, motion) and 96 px
   (HOG), JPEG q95 cache; the batch filter repeats this exactly (`data.cache.model_input`).
+- [x] **Decode depends on the largest cache size.** JPEGs are decoded with `draft()` at 2× the
+  largest cache size, so the 96 px cache is only identical when it is built together with
+  224 px (the default `[224, 96]`). The batch filter repeats this via `model_input(...,
+  cache_sizes)`. This was found by the Step 11 clean run.
 - [x] IR night: mean absolute channel difference < 2.0 (bimodal, validated on sample grids);
   `is_lowlight` = colour and mean brightness < 60.
 - [x] ImageNet normalisation; training augmentation: RandomResizedCrop (area 0.7–1.0),

@@ -22,5 +22,6 @@ downloads:
     url: https://storage.googleapis.com/public-datasets-lila/caltechcameratraps/eccv_18_all_images_sm.tar.gz
     extract_to: /content/cleanrun/data/raw/images
 
-cache:
-  sizes: [96]                 # the HOG baseline only needs the 96 px cache
+# cache: the sizes from data.yaml ([224, 96]) are kept on purpose. The JPEG draft decode runs at
+# 2 x the largest cache size, so building only [96] would give different 96 px pixels (found by
+# the first clean run: HOG scores differed by up to 2 logits).
