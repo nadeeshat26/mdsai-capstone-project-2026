@@ -101,5 +101,17 @@ versions and metrics to `results/<run>/` (`config.json`, `run_info.json`, `metri
 ## Re-running
 - [x] Every stage is one command with a YAML config (README); Colab via
   `notebooks/colab_runner.ipynb` + code bundle (`scripts/make_colab_bundle.py`); tests:
-  `pytest` (169 tests), lint: `ruff check .`.
-- [ ] Clean-run test in a fresh environment following only the README (Step 11).
+  `pytest` (171 tests), lint: `ruff check .`.
+- [x] **Clean run, laptop (2026-11-30):**
+  - Fresh clone of `HEAD` into a new folder and a new Python 3.10 virtual environment.
+  - Followed only the README Quick start.
+  - Install worked (torch 2.4.1+cpu, ONNX Runtime 1.19.2, Streamlit 1.39).
+  - `pytest`: all tests passed.
+  - `ctfilter filter` on `data/sample` printed exactly the README line (keep 49, discard 11).
+  - The dashboard started, and its default page showed 40 of 40 animals kept and 11 of 20
+    empty frames discarded, no exceptions.
+- [ ] **Clean run, fresh Colab session** (`colab_runner.ipynb` Section 11):
+  - clone from GitHub;
+  - download from LILA, verify, build the cache and table;
+  - train and evaluate the HOG baseline;
+  - compare with the original outputs (`scripts/check_clean_run.py`).

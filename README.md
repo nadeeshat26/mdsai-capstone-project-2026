@@ -47,7 +47,7 @@ pip install -e .
 pytest
 ```
 
-Expected: all tests pass (169).
+Expected: all tests pass (171).
 
 **3. Open the dashboard:**
 
@@ -257,6 +257,7 @@ build the code bundle with `python scripts/make_colab_bundle.py`, upload it to
 | Quantisation | `python scripts/quantize.py --config configs/quant.yaml`, `python scripts/train_qat.py --config configs/quant.yaml --variants qat qat2` |
 | CPU benchmark | `python scripts/benchmark.py` |
 | Test evaluation | `python scripts/freeze_final.py --config configs/final.yaml`, `python scripts/compute_motion.py --config configs/motion_test.yaml --allow-test`, `python scripts/evaluate_test.py score --config configs/final.yaml`, `python scripts/evaluate_test.py report --config configs/final.yaml`, `python scripts/error_analysis.py --config configs/final.yaml` |
+| Clean-run check (fresh Colab) | `notebooks/colab_runner.ipynb` Section 11: clone from GitHub, download the data, rebuild cache and table, train the HOG baseline, then `python scripts/check_clean_run.py` compares everything with the original outputs (`configs/cleanrun_colab.yaml`) |
 
 Every run writes its config, code version, seed, hardware and metrics to `results/<run>/`.
 Seeds (42), library versions, hardware and hyperparameters:
